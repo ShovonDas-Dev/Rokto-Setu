@@ -8,11 +8,17 @@
 
 The source documents require Express APIs for user/profile operations, donor search, donation requests, funding, and chatbot requests. They do **not** specify Express endpoint URLs, HTTP methods, API versioning, or a request/response envelope. The architecture also explicitly leaves exact endpoint paths as an implementation decision.
 
-To avoid inventing routes, every route below is marked **Not specified**. The entries document required API operations and their logical inputs/outputs, not deployable URLs. Confirm the HTTP method, URL, wire field names, and response envelope before implementation.
+For the initial connectivity check only, `GET /api/health` is explicitly approved as an operational endpoint. It does not finalize any product-domain route. Other routes below remain **Not specified** and document required API operations and their logical inputs/outputs, not deployable URLs. Confirm the HTTP method, URL, wire field names, and response envelope before implementing those operations.
 
 Frontend routes such as `/dashboard/profile` and `/dashboard/all-users` are web pages, not Express API endpoints.
 
 ## 2. Shared API rules
+
+### Operational health check
+
+| Method | URL | Authentication | Success response | Scope |
+|---|---|---|---|---|
+| `GET` | `/api/health` | None | `200 { "status": "ok" }` | Confirms the Express process responds. It does not check MongoDB or external services. |
 
 ### Authentication and authorization
 

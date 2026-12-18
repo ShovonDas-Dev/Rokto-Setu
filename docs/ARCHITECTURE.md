@@ -230,6 +230,8 @@ Browser → Next.js page or route handler (BFF) → Express JSON API → MongoDB
 
 The browser should use same-origin Next.js routes for private actions under the proposed BFF design. The BFF forwards only validated data and server-side authentication context. Express returns JSON with explicit success/error status codes; the frontend maps those responses to the loading, empty, success, and error states in [UI-UX.md](./UI-UX.md).
 
+For the initial local connectivity check only, the browser calls `GET /api/health` directly using `NEXT_PUBLIC_API_BASE_URL`; Express allows the configured development origin through `CORS_ALLOWED_ORIGINS`. This does not decide how private domain APIs will communicate in production. Never put credentials or tokens in `NEXT_PUBLIC_*` variables.
+
 ### Domain API areas
 
 These are logical API areas, not finalized endpoint names:
@@ -338,6 +340,7 @@ The names below are suggested examples, not a final configuration contract. Stor
 | `JWT_JWKS_URL` or `JWT_PUBLIC_KEY` | Trusted JWT verification configuration for Express; exact option depends on integration | Usually no for public key/JWKS URL |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | Expected JWT issuer and audience | No |
 | `EXPRESS_API_BASE_URL` | Server-side Next.js-to-Express base URL | No |
+| `NEXT_PUBLIC_API_BASE_URL` | Public API base URL for the local health-check request; not for credentials or private tokens | No |
 | `CORS_ALLOWED_ORIGINS` | Allowed browser origins if direct cross-origin API calls are selected | No |
 | `IMAGEBB_API_KEY` | ImageBB upload credential, if server-proxied | Yes |
 | `PAYMENT_PROVIDER` | Selected provider identifier, once chosen | No |
