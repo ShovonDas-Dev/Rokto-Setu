@@ -7,14 +7,14 @@
 
 ## 1. Design direction and principles
 
-Create an original interface that feels calm, trustworthy, and useful in urgent situations. Use the reference site for its community-first tone, clear calls to action, and approachable explanations—not as a template to copy.
+Create a calm, welcoming interface that feels trustworthy and useful in urgent situations. The reference site is the approved visual direction for the shared design system: follow its warm canvas, burgundy and mint palette, typography pairing, spacing, component treatment, responsive navigation, and footer styling.
 
 1. **Make the next step clear.** Prioritize donor search, pending requests, registration, and the next permitted action on each page.
 2. **Build trust through clarity.** Present request location, blood group, date, time, status, and contact-related information in a clear hierarchy. Do not reveal donor details beyond the requirements and approved privacy decisions.
 3. **Keep health content responsible.** Any blood-group guide is educational only. The chatbot must distinguish general information from personal medical advice and direct users to a healthcare professional.
 4. **Use consistent patterns.** Reuse the same buttons, form controls, status labels, card styles, spacing, and typography across public pages and dashboards.
 5. **Design for all roles and devices.** Make public journeys easy to find and keep dashboard navigation and actions appropriate to the signed-in role.
-6. **Be original.** Do not reuse the reference site's logo, exact page layout, slogans, copy, illustrations, metrics, or distinctive card compositions. Develop a different visual identity and content presentation.
+6. **Keep product content accurate.** Match the reference's visual patterns without adding unapproved homepage sections, sample metrics, testimonials, donation requests, or medical claims. Use project-owned assets and project-approved content.
 
 ## 2. Color palette
 
@@ -22,27 +22,28 @@ The following palette is a proposed starting point, not a color specification fr
 
 | Token | Suggested value | Use |
 |---|---|---|
-| `canvas` | `#F4F7F9` | Main page background |
+| `canvas` | `#FAF7F5` | Main page background |
 | `surface` | `#FFFFFF` | Cards, forms, tables, dialogs |
-| `text-primary` | `#17212B` | Headings and primary body text |
-| `text-muted` | `#56636F` | Supporting text, metadata, hints |
-| `primary` | `#0B586A` | Primary actions, selected controls, key links |
-| `primary-hover` | `#084653` | Hover and pressed primary actions |
-| `accent` | `#A12B3F` | Blood-donation emphasis and limited highlights |
-| `accent-soft` | `#F8E9EC` | Subtle emphasis backgrounds |
-| `success` | `#28724F` | Successful saves and completed actions |
+| `surface-secondary` | `#F4F4F5` | Secondary controls and soft section backgrounds |
+| `text-primary` | `#1F2430` | Headings and primary body text |
+| `text-muted` | `#676A72` | Supporting text, metadata, hints |
+| `primary` | `#B3122D` | Primary actions, selected controls, key links |
+| `primary-hover` | `#C14055` | Hover and pressed primary actions |
+| `accent` | `#14B8A6` | Mint highlights and supportive status emphasis |
+| `accent-soft` | `#E6F7F4` | Subtle mint emphasis backgrounds |
+| `success` | `#0F766E` | Successful saves and completed actions |
 | `warning` | `#855B00` | Caution and pending attention |
-| `error` | `#B42336` | Validation and operation errors |
-| `border` | `#D8E0E7` | Dividers, input borders, card outlines |
-| `focus` | `#155EEF` | Visible keyboard-focus outline |
+| `error` | `#B3122D` | Validation and operation errors |
+| `border` | `#E4E5E6` | Dividers, input borders, card outlines |
+| `focus` | `#B3122D` | Visible keyboard-focus outline |
 
-Use the deep teal as the primary interactive color and reserve the berry accent for meaningful blood-donation emphasis. Keep the canvas neutral, use white surfaces for content, and avoid using large saturated color blocks behind long text. Validate all final color combinations for contrast before implementation.
+Use burgundy for primary actions and mint as a restrained supporting accent. Keep the warm canvas and white surfaces, with dark slate text. Validate all final color combinations for contrast before implementation.
 
 ## 3. Typography and spacing
 
 ### Typography
 
-- Use a clear sans-serif family such as **Inter**, with a system sans-serif fallback.
+- Use **Inter** for body text and **Plus Jakarta Sans** for the brand and major headings, with system sans-serif fallbacks.
 - Use a small, consistent type scale:
   - Page title: 32–40 px desktop; 28–32 px mobile.
   - Section heading: 24–28 px.
@@ -58,7 +59,7 @@ Use the deep teal as the primary interactive color and reserve the berry accent 
 - Use a 4 px base spacing scale: 4, 8, 12, 16, 24, 32, 48, and 64 px.
 - Give sections generous separation and keep form fields, table rows, and cards evenly spaced.
 - Align page content to a consistent container. Use a wider layout for dashboards and data tables, while keeping forms and long text at a readable width.
-- Use consistent corner radii and subtle borders. Reserve shadows for elevated items such as dialogs, menus, or a small number of key cards.
+- Use approximately 10 px control radii and 20–24 px card radii. Use subtle shadows for cards and stronger shadows for elevated menus and dialogs.
 - Use equal image dimensions and equal card heights within the same grid when practical.
 
 ## 4. Reusable components
@@ -117,10 +118,11 @@ Use the exact request statuses `pending`, `inprogress`, `done`, and `canceled`, 
 
 ### Public navbar
 
-- Keep the logo and heading style consistent throughout the site.
+- Use a sticky, translucent warm-canvas navbar with a soft backdrop blur.
+- Use a compact burgundy rounded-square pulse mark, the RoktoSetu wordmark, and the small “BE THE BRIDGE” brand line. Keep the same lockup in the footer.
 - Before sign-in, show the logo, Donation requests, and Log in.
 - After sign-in, show the logo, Donation requests, Funding, and a user-avatar menu containing Dashboard and Logout.
-- On narrow screens, use a compact, keyboard-accessible navigation menu without hiding the primary routes.
+- Keep desktop navigation quiet and text-led. On narrow screens, use a compact, keyboard-accessible rounded menu control without hiding the primary routes.
 
 ### Dashboard navigation
 
@@ -130,9 +132,9 @@ Use the exact request statuses `pending`, `inprogress`, `done`, and `canceled`, 
 
 ### Footer
 
-- Use a consistent footer with useful, product-relevant links and contact information.
+- Use a dark-slate footer with a responsive multi-column layout for the brand, useful product links, and approved contact information.
 - Keep footer branding and logo treatment consistent with the public navbar.
-- Do not copy the reference site's exact footer layout or wording.
+- Use project-approved copy and contact details; do not add unverified social accounts or operational claims.
 
 ## 6. Page-by-page guidance
 
@@ -254,9 +256,9 @@ Accessibility is an explicit design goal, but the assignment and PRD do not set 
 
 ## 10. Design assumptions and open decisions
 
-- The color palette, font, spacing scale, and viewport ranges in this document are recommendations; no exact tokens or breakpoints are set by the assignment.
+- The reference-based palette and typography are an approved visual direction for the shared design foundation; they are not product requirements from the assignment.
 - The proposed WCAG 2.2 AA target needs approval because the PRD notes that no accessibility-conformance level is specified.
-- The reference site has extra homepage content beyond the assignment's required featured, contact, and footer sections. Confirm which reference-inspired sections are in scope.
+- The reference site has extra homepage content beyond the assignment's required featured and contact sections. Confirm which additional sections are in scope before building the home page.
 - Donor-search result fields and donor contact visibility require a privacy decision.
 - Confirm whether the chatbot is available to guests, supported languages, and its unavailable/error experience.
 - Confirm Stripe or SSLCommerz and the payment success, failure, cancellation, and refund states before finalizing funding UI.

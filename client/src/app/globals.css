@@ -1,1 +1,108 @@
 @import "tailwindcss";
+
+@theme {
+  --color-canvas: #faf7f5;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f4f4f5;
+  --color-surface-muted: #f6f6f7;
+  --color-text-primary: #1f2430;
+  --color-text-muted: #676a72;
+  --color-primary: #b3122d;
+  --color-primary-text: #b3122d;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #c14055;
+  --color-primary-soft: #faeef0;
+  --color-secondary: #f4f4f5;
+  --color-muted: #f6f6f7;
+  --color-accent: #14b8a6;
+  --color-accent-foreground: #073b37;
+  --color-accent-soft: #def5f3;
+  --color-success: #0f766e;
+  --color-warning: #855b00;
+  --color-error: #b3122d;
+  --color-border: #e4e5e6;
+  --color-input: #d4d5d8;
+  --color-focus: #b3122d;
+  --spacing: 0.25rem;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+  --radius-control: 0.625rem;
+  --radius-button: 1rem;
+  --radius-card: 1.375rem;
+  --shadow-card: 0 12px 35px rgb(31 36 48 / 4%);
+  --shadow-menu: 0 18px 44px rgb(31 36 48 / 13%);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 20rem;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-focus) 58%, transparent);
+  outline-offset: 3px;
+}
+
+button,
+a,
+select,
+input,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background-color: var(--color-primary-soft);
+  color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
