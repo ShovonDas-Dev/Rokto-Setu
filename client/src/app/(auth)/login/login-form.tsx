@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import heroImage from "@/image/donor-hero.png";
 import { authClient } from "@/lib/auth-client";
+import { AuthTopBar } from "@/components/auth/AuthTopBar";
+import { AuthVisualPanel } from "@/components/auth/AuthVisualPanel";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 type FieldErrors = {
   email?: string;
@@ -265,54 +265,6 @@ function spinnerIcon() {
   );
 }
 
-function backIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      viewBox="0 0 20 20"
-    >
-      <path
-        d="M16 10H4m5-5-5 5 5 5"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
-
-function heartIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="size-3.5"
-      fill="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path d="M12 21s-7.5-4.7-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 3.4C19.5 16.3 12 21 12 21Z" />
-    </svg>
-  );
-}
-
-function shieldIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <path
-        d="M12 3 4.5 6v5.5c0 4.4 3.1 8.4 7.5 9.5 4.4-1.1 7.5-5.1 7.5-9.5V6L12 3Z"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
-
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -369,85 +321,10 @@ export function LoginForm() {
 
   return (
     <main className="grid min-h-[100dvh] flex-1 grid-cols-1 bg-canvas sm:grid-cols-[0.75fr_1.25fr] lg:grid-cols-[0.88fr_1.12fr]">
-      <section className="relative flex min-h-[230px] flex-col justify-between overflow-hidden bg-footer px-[21px] py-[19px] text-white sm:min-h-0 sm:px-[clamp(28px,5vw,68px)] sm:py-[34px] dark:bg-[#171b24]">
-        <div
-          aria-label="A donor and volunteer sharing a moment at a blood donation clinic"
-          className="auth-hero-image absolute inset-0"
-          role="img"
-          style={
-            {
-              "--auth-hero": `url(${heroImage.src})`,
-            } as React.CSSProperties
-          }
-        />
-
-        <Link
-          aria-label="RoktoSetu home"
-          className="relative z-[2] inline-flex w-fit items-center gap-2.5 font-display text-lg font-extrabold leading-tight tracking-[-0.045em] text-white"
-          href="/"
-        >
-          <span className="grid size-[38px] flex-none place-items-center rounded-[14px] bg-primary text-primary-foreground shadow-[0_8px_18px_rgb(179_18_45_/_19%)]">
-            <svg
-              aria-hidden="true"
-              className="size-[19px]"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M2 12h4.5l2.7-7.5L13.5 20l2.7-8H22"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.8"
-              />
-            </svg>
-          </span>
-          <span>
-            Rokto
-            <span className="text-white/85">Setu</span>
-          </span>
-        </Link>
-
-        <div className="relative z-[2] max-w-[460px] py-[25px] sm:py-[50px]">
-          <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[color-mix(in_srgb,white_76%,var(--color-accent))]">
-            {heartIcon()}
-            A little can mean everything
-          </span>
-          <h1 className="mb-1.5 mt-[11px] max-w-[400px] text-[26px] sm:mt-[18px] sm:mb-[13px] sm:max-w-none sm:text-[clamp(34px,4vw,52px)]">
-            Be the bridge between a donor and a life.
-          </h1>
-          <p className="m-0 max-w-[380px] text-[10px] leading-normal text-white/70 sm:text-[13px] sm:leading-[1.7]">
-            Every connection is a chance to make care feel closer, kinder and
-            more human.
-          </p>
-          <div className="mt-7 hidden items-center gap-[11px] sm:flex">
-            <span className="grid size-[34px] flex-none place-items-center rounded-xl bg-white/10 p-2 text-[var(--color-accent)]">
-              {shieldIcon()}
-            </span>
-            <span>
-              <strong className="block text-[11px] font-bold">
-                Built around people
-              </strong>
-              <small className="mt-0.5 block text-[9px] text-white/65">
-                Connecting communities across Bangladesh
-              </small>
-            </span>
-          </div>
-        </div>
-        <div aria-hidden="true" />
-      </section>
+      <AuthVisualPanel />
 
       <section className="flex min-h-auto flex-col px-5 pb-[18px] pt-5 sm:min-h-0 sm:px-[clamp(24px,5vw,70px)] sm:pb-5 sm:pt-7">
-        <div className="flex items-center justify-between gap-3">
-          <Link
-            className="inline-flex w-fit items-center gap-2 text-[11px] font-bold text-text-muted transition-colors hover:text-primary-text"
-            href="/"
-          >
-            {backIcon()}
-            Back to home
-          </Link>
-          <ThemeToggle />
-        </div>
+        <AuthTopBar />
 
         <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-[23px] sm:py-[30px]">
           <header className="mb-5 sm:mb-[25px]">
