@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,15 +26,26 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 
-type FieldErrors = {
-  name?: string;
-  email?: string;
-  bloodGroup?: string;
-  district?: string;
-  upazila?: string;
-  password?: string;
-  confirmPassword?: string;
-  photo?: string;
+type FormValues = {
+  name: string;
+  email: string;
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+  password: string;
+  confirmPassword: string;
+};
+
+type FieldErrors = Partial<Record<keyof FormValues | "photo", string>>;
+
+const INITIAL_VALUES: FormValues = {
+  name: "",
+  email: "",
+  bloodGroup: "",
+  district: "",
+  upazila: "",
+  password: "",
+  confirmPassword: "",
 };
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -49,15 +60,7 @@ const districtOptions = [...districts]
   .sort((a, b) => a.localeCompare(b))
   .map((value) => ({ value, label: value }));
 
-function validateFields(values: {
-  name: string;
-  email: string;
-  bloodGroup: string;
-  district: string;
-  upazila: string;
-  password: string;
-  confirmPassword: string;
-}): FieldErrors {
+function validateFields(values: FormValues): FieldErrors {
   const errors: FieldErrors = {};
 
   if (!values.name.trim()) {
@@ -76,9 +79,6 @@ function validateFields(values: {
 
   if (!values.district) {
     errors.district = "Choose a district.";
-  }
-
-  if (!values.district) {
     errors.upazila = "Choose a district first.";
   } else if (!values.upazila) {
     errors.upazila = "Choose an upazila / area.";
@@ -167,34 +167,39 @@ function PasswordToggle({
 export function RegisterForm() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const photoPreviewRef = useRef<string | null>(null);
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("");
-  const [district, setDistrict] = useState("");
-  const [upazila, setUpazila] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [formData, setFormData] = useState<FormValues>(INITIAL_VALUES);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [formWarning, setFormWarning] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
 
-  const upazilaOptions = (upazilasByDistrict[district] ?? []).map((value) => ({
-    value,
-    label: value,
-  }));
+  const upazilaOptions = (upazilasByDistrict[formData.district] ?? []).map(
+    (value) => ({
+      value,
+      label: value,
+    }),
+  );
+
+  useEffect(() => {
+    photoPreviewRef.current = photoPreview;
+  }, [photoPreview]);
 
   useEffect(() => {
     return () => {
-      if (photoPreview) {
-        URL.revokeObjectURL(photoPreview);
+      if (photoPreviewRef.current) {
+        URL.revokeObjectURL(photoPreviewRef.current);
       }
     };
-  }, [photoPreview]);
+  }, []);
 
   function clearFieldError(key: keyof FieldErrors) {
     setFieldErrors((current) => {
@@ -203,24 +208,40 @@ export function RegisterForm() {
     });
   }
 
-  function handleDistrictChange(value: string) {
-    setDistrict(value);
-    setUpazila("");
-    clearFieldError("district");
-    clearFieldError("upazila");
+  function updateField<K extends keyof FormValues>(
+    key: K,
+    value: FormValues[K],
+  ) {
+    setFormData((current) => ({
+      ...current,
+      [key]: value,
+      ...(key === "district" ? { upazila: "" } : {}),
+    }));
+
+    clearFieldError(key);
+    if (key === "district") {
+      clearFieldError("upazila");
+    }
+  }
+
+  function replacePhotoPreview(next: string | null) {
+    setPhotoPreview((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return next;
+    });
   }
 
   function handlePhotoChange(file: File | undefined) {
     clearFieldError("photo");
+    setFormWarning(null);
+
     if (!file) {
-      setPhotoPreview((current) => {
-        if (current) URL.revokeObjectURL(current);
-        return null;
-      });
+      setPhotoFile(null);
+      replacePhotoPreview(null);
       return;
     }
 
-    if (!file.type.startsWith("image/")) {
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
       setFieldErrors((current) => ({
         ...current,
         photo: "Choose a JPG or PNG image.",
@@ -236,10 +257,57 @@ export function RegisterForm() {
       return;
     }
 
-    setPhotoPreview((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return URL.createObjectURL(file);
+    setPhotoFile(file);
+    replacePhotoPreview(URL.createObjectURL(file));
+  }
+
+  async function uploadAvatar(file: File): Promise<string> {
+    const body = new FormData();
+    body.set("file", file);
+
+    const response = await fetch("/api/uploads/avatar", {
+      method: "POST",
+      body,
     });
+
+    let payload: { url?: string; error?: { message?: string } } | null = null;
+    try {
+      payload = (await response.json()) as {
+        url?: string;
+        error?: { message?: string };
+      };
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) {
+      const message =
+        typeof payload?.error?.message === "string" && payload.error.message.trim()
+          ? payload.error.message
+          : "Could not upload the profile photo.";
+      throw new Error(message);
+    }
+
+    if (!payload?.url || typeof payload.url !== "string") {
+      throw new Error("The photo upload did not return a usable image URL.");
+    }
+
+    return payload.url;
+  }
+
+  async function persistAvatar(file: File): Promise<void> {
+    const imageUrl = await uploadAvatar(file);
+    const { error } = await authClient.updateUser({ image: imageUrl });
+    if (error) {
+      throw new Error(
+        error.message || "Could not save the profile photo to your account.",
+      );
+    }
+  }
+
+  function goToDashboard() {
+    router.push("/dashboard");
+    router.refresh();
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -247,17 +315,35 @@ export function RegisterForm() {
     if (isPending) return;
 
     setFormError(null);
+    setFormWarning(null);
     setFormSuccess(null);
 
-    const errors = validateFields({
-      name,
-      email,
-      bloodGroup,
-      district,
-      upazila,
-      password,
-      confirmPassword,
-    });
+    // If account was already created but avatar upload failed, allow retry/upload-only.
+    if (accountCreated) {
+      if (!photoFile) {
+        goToDashboard();
+        return;
+      }
+      setIsPending(true);
+      try {
+        await persistAvatar(photoFile);
+        setFormSuccess("Profile photo saved. Taking you to your dashboard...");
+        goToDashboard();
+      } catch (error) {
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Could not upload the profile photo.";
+        setFormWarning(
+          `${message} Your account was created. You can retry the upload or continue to your dashboard.`,
+        );
+      } finally {
+        setIsPending(false);
+      }
+      return;
+    }
+
+    const errors = validateFields(formData);
     setFieldErrors(errors);
     if (Object.values(errors).some(Boolean)) return;
 
@@ -265,22 +351,39 @@ export function RegisterForm() {
 
     try {
       const { error } = await authClient.signUp.email({
-        name: name.trim(),
-        email: email.trim(),
-        password,
-        bloodGroup,
-        district,
-        upazila,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+        bloodGroup: formData.bloodGroup,
+        district: formData.district,
+        upazila: formData.upazila,
       });
 
       if (error) {
-        setFormError(mapSignUpError(error.code ?? undefined, error.message ?? null));
+        setFormError(
+          mapSignUpError(error.code ?? undefined, error.message ?? null),
+        );
         return;
       }
 
-      setFormSuccess("Account created. Taking you to your dashboard…");
-      router.push("/dashboard");
-      router.refresh();
+      if (photoFile) {
+        try {
+          await persistAvatar(photoFile);
+        } catch (uploadError) {
+          setAccountCreated(true);
+          const message =
+            uploadError instanceof Error && uploadError.message
+              ? uploadError.message
+              : "Could not upload the profile photo.";
+          setFormWarning(
+            `${message} Your account was created. You can retry the upload or continue to your dashboard.`,
+          );
+          return;
+        }
+      }
+
+      setFormSuccess("Account created. Taking you to your dashboard...");
+      goToDashboard();
     } catch {
       setFormError(
         "Could not reach the registration service. Check your connection and try again.",
@@ -316,6 +419,39 @@ export function RegisterForm() {
               </p>
             )}
 
+            {formWarning && (
+              <div
+                aria-live="polite"
+                className="grid gap-2 rounded-control border border-[color-mix(in_srgb,#d97706_35%,transparent)] bg-[color-mix(in_srgb,#d97706_10%,var(--color-surface))] px-3 py-2.5 text-sm font-medium text-[color-mix(in_srgb,#b45309_80%,var(--color-text-primary))]"
+                role="status"
+              >
+                <p>{formWarning}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="min-h-9 px-3 text-xs"
+                    disabled={isPending}
+                    onClick={() => {
+                      void handleSubmit({
+                        preventDefault: () => {},
+                      } as FormEvent<HTMLFormElement>);
+                    }}
+                    type="button"
+                    variant="secondary"
+                  >
+                    {isPending ? "Uploading..." : "Retry photo upload"}
+                  </Button>
+                  <Button
+                    className="min-h-9 px-3 text-xs"
+                    disabled={isPending}
+                    onClick={goToDashboard}
+                    type="button"
+                  >
+                    Continue to dashboard
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {formSuccess && (
               <p
                 aria-live="polite"
@@ -346,7 +482,7 @@ export function RegisterForm() {
               <div className="grid gap-1">
                 <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-button border border-border bg-canvas px-3 py-2 text-xs font-bold text-text-primary transition-colors hover:bg-secondary">
                   <FiCamera aria-hidden="true" className="size-4" />
-                  Add a profile photo
+                  {photoFile ? "Change profile photo" : "Add a profile photo"}
                   <input
                     accept="image/png,image/jpeg"
                     aria-label="Upload profile photo"
@@ -360,7 +496,7 @@ export function RegisterForm() {
                   />
                 </label>
                 <small className="text-[11px] text-text-muted">
-                  Optional · JPG, PNG · max 2 MB
+                  Optional - JPG, PNG - max 2 MB
                 </small>
                 {fieldErrors.photo && (
                   <small className="text-[11px] font-medium text-error">
@@ -378,14 +514,11 @@ export function RegisterForm() {
                 icon={<FiUser aria-hidden="true" />}
                 label="Full name"
                 name="name"
-                onChange={(event) => {
-                  setName(event.target.value);
-                  clearFieldError("name");
-                }}
+                onChange={(event) => updateField("name", event.target.value)}
                 placeholder="Your full name"
                 required
                 type="text"
-                value={name}
+                value={formData.name}
               />
               <Input
                 autoComplete="email"
@@ -394,14 +527,11 @@ export function RegisterForm() {
                 icon={<FiMail aria-hidden="true" />}
                 label="Email address"
                 name="email"
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  clearFieldError("email");
-                }}
+                onChange={(event) => updateField("email", event.target.value)}
                 placeholder="you@example.com"
                 required
                 type="email"
-                value={email}
+                value={formData.email}
               />
             </div>
 
@@ -411,46 +541,42 @@ export function RegisterForm() {
                 error={fieldErrors.bloodGroup}
                 label="Blood group"
                 name="bloodGroup"
-                onChange={(event) => {
-                  setBloodGroup(event.target.value);
-                  clearFieldError("bloodGroup");
-                }}
+                onChange={(event) =>
+                  updateField("bloodGroup", event.target.value)
+                }
                 options={bloodGroupOptions}
                 placeholder="Choose blood group"
                 required
-                value={bloodGroup}
+                value={formData.bloodGroup}
               />
               <Select
                 disabled={isPending}
                 error={fieldErrors.district}
                 label="District"
                 name="district"
-                onChange={(event) => handleDistrictChange(event.target.value)}
+                onChange={(event) => updateField("district", event.target.value)}
                 options={districtOptions}
                 placeholder="Choose district"
                 required
-                value={district}
+                value={formData.district}
               />
             </div>
 
             <Select
-              disabled={isPending || !district}
+              disabled={isPending || !formData.district}
               error={fieldErrors.upazila}
               hint={
-                district
+                formData.district
                   ? undefined
                   : "Choose a district to enable upazila options."
               }
               label="Upazila / area"
               name="upazila"
-              onChange={(event) => {
-                setUpazila(event.target.value);
-                clearFieldError("upazila");
-              }}
+              onChange={(event) => updateField("upazila", event.target.value)}
               options={upazilaOptions}
               placeholder="Choose upazila / area"
               required
-              value={upazila}
+              value={formData.upazila}
             />
 
             <div className="grid gap-[15px] sm:grid-cols-2">
@@ -461,10 +587,7 @@ export function RegisterForm() {
                 icon={<FiLock aria-hidden="true" />}
                 label="Password"
                 name="password"
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  clearFieldError("password");
-                }}
+                onChange={(event) => updateField("password", event.target.value)}
                 placeholder="Create a password"
                 required
                 trailing={
@@ -475,7 +598,7 @@ export function RegisterForm() {
                   />
                 }
                 type={showPassword ? "text" : "password"}
-                value={password}
+                value={formData.password}
               />
               <Input
                 autoComplete="new-password"
@@ -484,10 +607,9 @@ export function RegisterForm() {
                 icon={<FiLock aria-hidden="true" />}
                 label="Confirm password"
                 name="confirmPassword"
-                onChange={(event) => {
-                  setConfirmPassword(event.target.value);
-                  clearFieldError("confirmPassword");
-                }}
+                onChange={(event) =>
+                  updateField("confirmPassword", event.target.value)
+                }
                 placeholder="Repeat your password"
                 required
                 trailing={
@@ -498,7 +620,7 @@ export function RegisterForm() {
                   />
                 }
                 type={showConfirmPassword ? "text" : "password"}
-                value={confirmPassword}
+                value={formData.confirmPassword}
               />
             </div>
 
@@ -511,7 +633,12 @@ export function RegisterForm() {
               {isPending ? (
                 <>
                   <SpinnerIcon />
-                  Creating account...
+                  {accountCreated ? "Saving photo..." : "Creating account..."}
+                </>
+              ) : accountCreated ? (
+                <>
+                  Continue to dashboard
+                  <FiArrowRight aria-hidden="true" className="size-4" />
                 </>
               ) : (
                 <>
