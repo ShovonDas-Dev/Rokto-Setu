@@ -4,7 +4,7 @@ import { BrandLockup } from "./BrandLockup";
 
 export function Footer() {
   return (
-    <footer className="bg-text-primary px-6 pb-[18px] pt-12 text-white">
+    <footer className="bg-footer px-6 pb-[18px] pt-12 text-white">
       <Container className="p-0" size="content">
         <div className="grid gap-8 border-b border-white/35 pb-[38px] md:grid-cols-[1.4fr_0.7fr_0.8fr_0.9fr] md:gap-10">
           <div>

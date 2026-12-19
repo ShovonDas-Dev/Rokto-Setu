@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-canvas: #faf7f5;
   --color-surface: #ffffff;
@@ -23,6 +25,7 @@
   --color-border: #e4e5e6;
   --color-input: #d4d5d8;
   --color-focus: #b3122d;
+  --color-footer: #1f2430;
   --spacing: 0.25rem;
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;
@@ -43,6 +46,30 @@
 
 :root {
   color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-canvas: #16151b;
+  --color-surface: #1e1d24;
+  --color-surface-secondary: #26252e;
+  --color-surface-muted: #24232c;
+  --color-text-primary: #f2f0ee;
+  --color-text-muted: #a5a7b0;
+  --color-primary-text: #e8506a;
+  --color-primary-soft: #38161f;
+  --color-secondary: #26252e;
+  --color-muted: #24232c;
+  --color-accent-foreground: #99f6e4;
+  --color-accent-soft: #12312e;
+  --color-success: #2dd4bf;
+  --color-warning: #e8b93e;
+  --color-error: #ef5b72;
+  --color-border: #2e3038;
+  --color-input: #3a3d46;
+  --color-footer: #0e0f13;
+  --shadow-card: 0 12px 35px rgb(0 0 0 / 30%);
+  --shadow-menu: 0 18px 44px rgb(0 0 0 / 55%);
 }
 
 * {

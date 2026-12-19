@@ -16,6 +16,8 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
+const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}}catch(e){}`;
+
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_APP_URL
     ? new URL(process.env.NEXT_PUBLIC_APP_URL)
@@ -31,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${plusJakartaSans.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-canvas font-sans text-text-primary antialiased">
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <a
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-primary"
           href="#main-content"
