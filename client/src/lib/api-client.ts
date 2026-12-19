@@ -82,7 +82,11 @@ export async function apiRequest<T>(
   let response: Response;
 
   try {
-    response = await fetch(getApiUrl(path), { ...init, headers });
+    response = await fetch(getApiUrl(path), {
+      credentials: "include",
+      ...init,
+      headers,
+    });
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") {
       throw cause;
@@ -101,11 +105,22 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    throw new ApiRequestError(
-      `The API request failed with status ${response.status}.`,
-      "http",
-      response.status,
-    );
+    let message = `The API request failed with status ${response.status}.`;
+
+    try {
+      const payload = (await response.json()) as {
+        error?: { message?: string };
+        message?: string;
+      };
+      const apiMessage = payload.error?.message ?? payload.message;
+      if (typeof apiMessage === "string" && apiMessage.trim()) {
+        message = apiMessage;
+      }
+    } catch {
+      // Keep the status-based fallback when the error body is not JSON.
+    }
+
+    throw new ApiRequestError(message, "http", response.status);
   }
 
   try {
