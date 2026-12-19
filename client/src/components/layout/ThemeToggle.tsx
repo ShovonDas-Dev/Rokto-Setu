@@ -14,17 +14,19 @@ function subscribeToTheme(onStoreChange: () => void) {
 }
 
 function getThemeSnapshot(): Theme {
-  return document.documentElement.classList.contains("dark")
-    ? "dark"
-    : "light";
+  return document.documentElement.classList.contains("light")
+    ? "light"
+    : "dark";
 }
 
 function getServerThemeSnapshot(): Theme {
-  return "light";
+  return "dark";
 }
 
 function persistTheme(theme: Theme) {
-  document.documentElement.classList.toggle("dark", theme === "dark");
+  const root = document.documentElement;
+  root.classList.toggle("dark", theme === "dark");
+  root.classList.toggle("light", theme === "light");
 
   try {
     window.localStorage.setItem("theme", theme);

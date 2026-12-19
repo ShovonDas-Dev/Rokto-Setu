@@ -3,29 +3,29 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-canvas: #faf7f5;
-  --color-surface: #ffffff;
-  --color-surface-secondary: #f4f4f5;
-  --color-surface-muted: #f6f6f7;
-  --color-text-primary: #1f2430;
-  --color-text-muted: #676a72;
+  --color-canvas: #16151b;
+  --color-surface: #1e1d24;
+  --color-surface-secondary: #26252e;
+  --color-surface-muted: #24232c;
+  --color-text-primary: #f2f0ee;
+  --color-text-muted: #a5a7b0;
   --color-primary: #b3122d;
-  --color-primary-text: #b3122d;
+  --color-primary-text: #e8506a;
   --color-primary-foreground: #ffffff;
   --color-primary-hover: #c14055;
-  --color-primary-soft: #faeef0;
-  --color-secondary: #f4f4f5;
-  --color-muted: #f6f6f7;
+  --color-primary-soft: #38161f;
+  --color-secondary: #26252e;
+  --color-muted: #24232c;
   --color-accent: #14b8a6;
-  --color-accent-foreground: #073b37;
-  --color-accent-soft: #def5f3;
-  --color-success: #0f766e;
-  --color-warning: #855b00;
-  --color-error: #b3122d;
-  --color-border: #e4e5e6;
-  --color-input: #d4d5d8;
+  --color-accent-foreground: #99f6e4;
+  --color-accent-soft: #12312e;
+  --color-success: #2dd4bf;
+  --color-warning: #e8b93e;
+  --color-error: #ef5b72;
+  --color-border: #2e3038;
+  --color-input: #3a3d46;
   --color-focus: #b3122d;
-  --color-footer: #1f2430;
+  --color-footer: #0e0f13;
   --spacing: 0.25rem;
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;
@@ -35,41 +35,60 @@
   --radius-control: 0.625rem;
   --radius-button: 1rem;
   --radius-card: 1.375rem;
-  --shadow-card: 0 12px 35px rgb(31 36 48 / 4%);
-  --shadow-menu: 0 18px 44px rgb(31 36 48 / 13%);
+  --shadow-card: 0 12px 35px rgb(0 0 0 / 30%);
+  --shadow-menu: 0 18px 44px rgb(0 0 0 / 55%);
+  --hero-panel: rgb(30 29 36 / 72%);
+  --hero-panel-border: rgb(255 255 255 / 12%);
+  --hero-card: #1e1d24;
+  --hero-card-border: rgb(255 255 255 / 10%);
+  --hero-avatar-ring: #16151b;
+  --hero-scroll-cue: #a5a7b0;
+  --hero-image-shadow: 0 30px 90px rgb(0 0 0 / 45%);
+  --hero-red-glow: rgb(179 18 45 / 32%);
+  --hero-teal-glow: rgb(20 184 166 / 18%);
 }
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-:root {
-  color-scheme: light;
-}
-
+:root,
 .dark {
   color-scheme: dark;
-  --color-canvas: #16151b;
-  --color-surface: #1e1d24;
-  --color-surface-secondary: #26252e;
-  --color-surface-muted: #24232c;
-  --color-text-primary: #f2f0ee;
-  --color-text-muted: #a5a7b0;
-  --color-primary-text: #e8506a;
-  --color-primary-soft: #38161f;
-  --color-secondary: #26252e;
-  --color-muted: #24232c;
-  --color-accent-foreground: #99f6e4;
-  --color-accent-soft: #12312e;
-  --color-success: #2dd4bf;
-  --color-warning: #e8b93e;
-  --color-error: #ef5b72;
-  --color-border: #2e3038;
-  --color-input: #3a3d46;
-  --color-footer: #0e0f13;
-  --shadow-card: 0 12px 35px rgb(0 0 0 / 30%);
-  --shadow-menu: 0 18px 44px rgb(0 0 0 / 55%);
+}
+
+.light {
+  color-scheme: light;
+  --color-canvas: #faf7f5;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f4f4f5;
+  --color-surface-muted: #f6f6f7;
+  --color-text-primary: #1f2430;
+  --color-text-muted: #676a72;
+  --color-primary-text: #b3122d;
+  --color-primary-soft: #faeef0;
+  --color-secondary: #f4f4f5;
+  --color-muted: #f6f6f7;
+  --color-accent-foreground: #073b37;
+  --color-accent-soft: #def5f3;
+  --color-success: #0f766e;
+  --color-warning: #855b00;
+  --color-error: #b3122d;
+  --color-border: #e4e5e6;
+  --color-input: #d4d5d8;
+  --color-footer: #1f2430;
+  --shadow-card: 0 12px 35px rgb(31 36 48 / 4%);
+  --shadow-menu: 0 18px 44px rgb(31 36 48 / 13%);
+  --hero-panel: rgb(255 255 255 / 76%);
+  --hero-panel-border: rgb(31 36 48 / 10%);
+  --hero-card: #ffffff;
+  --hero-card-border: rgb(31 36 48 / 8%);
+  --hero-avatar-ring: #faf7f5;
+  --hero-scroll-cue: #676a72;
+  --hero-image-shadow: 0 30px 90px rgb(31 36 48 / 16%);
+  --hero-red-glow: rgb(179 18 45 / 16%);
+  --hero-teal-glow: rgb(20 184 166 / 12%);
 }
 
 * {
