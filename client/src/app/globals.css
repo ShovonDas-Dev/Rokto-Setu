@@ -133,3 +133,32 @@ textarea {
     scroll-behavior: auto;
   }
 }
+
+.auth-hero-image {
+  background-image: linear-gradient(
+      0deg,
+      var(--color-footer),
+      transparent 55%
+    ),
+    var(--auth-hero);
+  background-position: center;
+  background-size: cover;
+  mix-blend-mode: screen;
+  opacity: 0.24;
+}
+
+.dark .auth-hero-image {
+  background-image: linear-gradient(rgba(0, 0, 0, 0) 45%, #171b24),
+    var(--auth-hero);
+}
+
+.auth-eyebrow {
+  color: var(--color-primary-text);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+

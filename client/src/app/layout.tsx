@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { Footer } from "@/components/layout/Footer";
-import { Navbar } from "@/components/layout/Navbar";
 import "./globals.css";
 
 const inter = Inter({
@@ -40,11 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Navbar />
-        <div id="main-content" className="flex-1" tabIndex={-1}>
-          {children}
-        </div>
-        <Footer />
+        {children}
       </body>
     </html>
   );
