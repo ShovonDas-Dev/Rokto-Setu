@@ -1,4 +1,6 @@
-import { BloodGroupGuide } from "@/components/home/BloodGroupGuide";
+﻿import { BloodGroupGuide } from "@/components/home/BloodGroupGuide";
+import { ContactSection } from "@/components/home/ContactSection";
+import { FaqSection } from "@/components/home/FaqSection";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { MoreThanDonation } from "@/components/home/MoreThanDonation";
@@ -14,6 +16,8 @@ export default function Home() {
       <MoreThanDonation />
       <BloodGroupGuide />
       <Testimonials />
+      <FaqSection />
+      <ContactSection />
     </main>
   );
 }

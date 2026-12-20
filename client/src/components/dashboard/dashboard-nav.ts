@@ -89,7 +89,7 @@ export const donorNav: DashboardNavSection[] = [
     title: "My Requests",
     items: [
       {
-        label: "My Donation Requests",
+        label: "My Req",
         href: "/dashboard/donor/my-donation-requests",
         icon: LuList,
       },

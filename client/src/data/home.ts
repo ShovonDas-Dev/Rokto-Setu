@@ -1,4 +1,4 @@
-export type HeroWord = {
+﻿export type HeroWord = {
   text: string;
   accent?: boolean;
 };
@@ -175,6 +175,39 @@ export const homeTestimonials = [
   },
 ] as const;
 
+export const homeFaqCopy = {
+  eyebrow: "Good to know",
+  title: "Questions, answered with care.",
+  lede: "Still unsure? Our team is always happy to help you find the right next step.",
+} as const;
+
+export const homeFaqItems = [
+  {
+    id: "who-can-donate",
+    question: "Who can donate blood in Bangladesh?",
+    answer:
+      "In general, healthy adults aged 18-60 who meet weight and health requirements may be eligible. A qualified clinician at the donation centre will confirm your suitability.",
+  },
+  {
+    id: "how-often",
+    question: "How often can I donate?",
+    answer:
+      "Donation intervals vary by type of donation and individual health. Follow the advice of the blood bank or clinician who screens you.",
+  },
+  {
+    id: "not-a-hospital",
+    question: "Is RoktoSetu a hospital or blood bank?",
+    answer:
+      "No. RoktoSetu helps people connect with potential volunteer donors. Donations are arranged and completed through qualified hospitals and blood banks.",
+  },
+  {
+    id: "emergency",
+    question: "What should I do for an emergency?",
+    answer:
+      "For immediate medical care, contact the hospital directly or local emergency services. Use this platform to reach potential donors, but do not delay care.",
+  },
+] as const;
+
 export const homeBloodCompatibility = {
   "A+": { receive: ["A+", "A-", "O+", "O-"], donate: ["A+", "AB+"] },
   "A-": { receive: ["A-", "O-"], donate: ["A+", "A-", "AB+", "AB-"] },
@@ -184,4 +217,45 @@ export const homeBloodCompatibility = {
   "AB-": { receive: ["A-", "B-", "AB-", "O-"], donate: ["AB+", "AB-"] },
   "O+": { receive: ["O+", "O-"], donate: ["O+", "A+", "B+", "AB+"] },
   "O-": { receive: ["O-"], donate: ["A+", "B+", "AB+", "O+"] },
+} as const;
+export const homeContactCopy = {
+  eyebrow: "We are here for you",
+  title: "Let's keep the connection human.",
+  description:
+    "Questions about a request, donation or partnership? Send us a note and our team will get back to you.",
+} as const;
+
+export const homeContactDetails = [
+  {
+    id: "phone",
+    label: "Call our care team",
+    value: "+880 9612-345678",
+    href: "tel:+8809612345678",
+    icon: "phone",
+  },
+  {
+    id: "email",
+    label: "Email us",
+    value: "hello@roktosetu.org",
+    href: "mailto:hello@roktosetu.org",
+    icon: "mail",
+  },
+  {
+    id: "visit",
+    label: "Visit us",
+    value: "Road 8, Dhanmondi, Dhaka 1205, Bangladesh",
+    icon: "pin",
+  },
+] as const;
+
+export const homeContactFormCopy = {
+  nameLabel: "Your name",
+  namePlaceholder: "e.g. Amina Rahman",
+  emailLabel: "Email address",
+  emailPlaceholder: "you@example.com",
+  messageLabel: "How can we help?",
+  messagePlaceholder: "Share a little about what you need.",
+  submitLabel: "Send message",
+  note: "We'll only use your details to respond to your message.",
+  success: "Thanks for reaching out. Our care team will get back to you soon.",
 } as const;

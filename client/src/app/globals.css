@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -46,6 +46,9 @@
   --hero-image-shadow: 0 30px 90px rgb(0 0 0 / 45%);
   --hero-red-glow: rgb(179 18 45 / 32%);
   --hero-teal-glow: rgb(20 184 166 / 18%);
+
+  --animate-accordion-down: accordion-down 220ms ease-out;
+  --animate-accordion-up: accordion-up 180ms ease-out;
 }
 
 @theme inline {
@@ -181,3 +184,20 @@ textarea {
   text-transform: uppercase;
 }
 
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
