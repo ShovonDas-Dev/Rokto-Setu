@@ -1,5 +1,6 @@
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { HowItWorks } from "@/components/home/HowItWorks";
+import { MoreThanDonation } from "@/components/home/MoreThanDonation";
 import { StatsStrip } from "@/components/home/StatsStrip";
 
 export default function Home() {
@@ -8,6 +9,7 @@ export default function Home() {
       <HeroBanner />
       <StatsStrip />
       <HowItWorks />
+      <MoreThanDonation />
     </main>
   );
 }

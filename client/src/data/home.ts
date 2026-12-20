@@ -92,3 +92,34 @@ export const homeSteps = [
     body: "Donate safely at the hospital and let a family know they are not alone.",
   },
 ] as const;
+
+export const homeReasonsCopy = {
+  eyebrow: "More than a donation",
+  title: "Give someone the time they need.",
+  lede: "Blood cannot be manufactured. Every safe donation is a generous act that helps hospitals care for their community.",
+  action: {
+    label: "See who needs help",
+    href: "/donation-requests",
+  },
+} as const;
+
+export const homeReasons = [
+  {
+    id: "one-donation-real-impact",
+    icon: "heart",
+    title: "One donation, real impact",
+    body: "A single donation can support more than one patient through its components.",
+  },
+  {
+    id: "healthier-community",
+    icon: "users",
+    title: "A healthier community",
+    body: "Regular, voluntary donations help hospitals prepare for every emergency.",
+  },
+  {
+    id: "safer-connection",
+    icon: "shield",
+    title: "A safer connection",
+    body: "Clear requests and a trusted network help donors find people who need them.",
+  },
+] as const;

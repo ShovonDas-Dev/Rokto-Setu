@@ -33,6 +33,7 @@ Product requirements come from `docs/PRD.md` and `Assignment-10_CAT_0002.pdf`. D
 - Donor-search contact fields are an open privacy decision — return only approved fields.
 - Secrets stay server-side only: never in `NEXT_PUBLIC_*`, client bundles, logs, commits, or docs. Don't log or return stack traces/Mongo internals.
 - Don't invent API paths, methods, payload keys, pagination, or error envelopes — `docs/API-DOCS.md` marks them unspecified until approved.
+- **Icons: always use React Icons (`react-icons`) for all icons** in every new component, section, or page (e.g. `react-icons/lu`, `react-icons/fi`). Do not hand-write inline SVG icon components or add another icon library. This applies to all future work; leave existing UI/behavior untouched.
 
 ## Unresolved decisions — do not resolve silently
 
