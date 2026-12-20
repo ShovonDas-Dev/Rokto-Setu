@@ -65,3 +65,30 @@ export const homeStats = [
 
 export const homeStatsNote =
   "Every number starts with one person saying yes.";
+
+export const homeStepsCopy = {
+  eyebrow: "A simple path to help",
+  title: "Three steps. One life-changing connection.",
+  lede: "When a request comes in, every clear next step brings a donor and a patient closer.",
+} as const;
+
+export const homeSteps = [
+  {
+    id: "find-a-request",
+    icon: "pin",
+    title: "Find a request",
+    body: "Browse nearby requests or search by blood group and location.",
+  },
+  {
+    id: "connect-directly",
+    icon: "handshake",
+    title: "Connect directly",
+    body: "See the hospital, timing and contact details before you commit.",
+  },
+  {
+    id: "show-up-for-life",
+    icon: "check",
+    title: "Show up for life",
+    body: "Donate safely at the hospital and let a family know they are not alone.",
+  },
+] as const;

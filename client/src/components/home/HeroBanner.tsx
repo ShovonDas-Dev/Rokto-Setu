@@ -378,7 +378,7 @@ export function HeroBanner() {
               <div className="pointer-events-none absolute inset-x-0 bottom-0 top-1/2 bg-gradient-to-b from-transparent to-[#1f2430b8]" />
 
               <div className="absolute bottom-[22px] left-[22px] flex items-center gap-[11px] text-white max-sm:bottom-[14px] max-sm:left-[14px]">
-                <span className="grid size-[38px] place-items-center rounded-[14px] bg-primary">
+                <span className="grid size-[38px] place-items-center rounded-[20px] bg-primary">
                   <HeartIcon className="size-[17px]" />
                 </span>
                 <span>
@@ -399,7 +399,7 @@ export function HeroBanner() {
                   : { y: [12, -5, 12], rotate: [-7, 0, -7] }
               }
               aria-hidden="true"
-              className="absolute right-0 top-[11%] grid h-[58px] w-[52px] place-items-center rounded-[56%_44%_58%_42%/62%_48%_52%_38%] bg-primary text-white shadow-[0_16px_32px_var(--hero-red-glow)]"
+              className="absolute right-0 top-[11%] grid h-[58px] w-[58px] place-items-center rounded-full bg-primary text-white shadow-[0_16px_32px_var(--hero-red-glow)]"
               transition={{
                 duration: 4,
                 ease: "easeInOut",

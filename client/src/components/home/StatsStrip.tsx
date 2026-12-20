@@ -95,7 +95,7 @@ export function StatsStrip() {
       viewport={{ amount: 0.3, once: true }}
       whileInView={{ opacity: 1, y: 0 }}
     >
-      <div className="mx-auto grid w-full max-w-[1120px] grid-cols-3 items-center gap-7 max-[780px]:gap-[15px] max-sm:gap-2">
+      <div className="mx-auto grid w-full max-w-[1120px] grid-cols-4 items-center gap-7 max-[780px]:gap-[15px] max-sm:gap-2">
         {homeStats.map((stat) => (
           <div
             className="grid grid-cols-[34px_auto] grid-rows-[auto_auto] items-center gap-x-[10px] max-sm:grid-cols-[29px_auto] max-sm:gap-x-[6px]"
