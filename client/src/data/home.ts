@@ -147,6 +147,34 @@ export const homeBloodGroups = [
   "O-",
 ] as const;
 
+export const homeTestimonialsCopy = {
+  eyebrow: "Stories that stay with us",
+} as const;
+
+export const homeTestimonials = [
+  {
+    id: "nabila-akter",
+    quote:
+      "We found an O-negative donor in less than an hour. That kindness gave our family hope when we needed it most.",
+    name: "Nabila Akter",
+    location: "Dhaka, Bangladesh",
+  },
+  {
+    id: "arman-hossain",
+    quote:
+      "The request had everything I needed, from the hospital to the right time. Donating felt simple and human.",
+    name: "Arman Hossain",
+    location: "Chattogram, Bangladesh",
+  },
+  {
+    id: "sadia-rahman",
+    quote:
+      "I have donated three times through RoktoSetu. It is a small commitment that can mean everything to someone.",
+    name: "Sadia Rahman",
+    location: "Sylhet, Bangladesh",
+  },
+] as const;
+
 export const homeBloodCompatibility = {
   "A+": { receive: ["A+", "A-", "O+", "O-"], donate: ["A+", "AB+"] },
   "A-": { receive: ["A-", "O-"], donate: ["A+", "A-", "AB+", "AB-"] },
