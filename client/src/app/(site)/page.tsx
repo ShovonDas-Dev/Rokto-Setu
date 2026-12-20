@@ -1,3 +1,4 @@
+import { BloodGroupGuide } from "@/components/home/BloodGroupGuide";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { MoreThanDonation } from "@/components/home/MoreThanDonation";
@@ -10,6 +11,7 @@ export default function Home() {
       <StatsStrip />
       <HowItWorks />
       <MoreThanDonation />
+      <BloodGroupGuide />
     </main>
   );
 }

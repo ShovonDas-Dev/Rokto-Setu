@@ -123,3 +123,37 @@ export const homeReasons = [
     body: "Clear requests and a trusted network help donors find people who need them.",
   },
 ] as const;
+
+export const homeBloodGroupCopy = {
+  eyebrow: "Blood group guide",
+  title: "Every type has a place in the chain.",
+  lede: "Compatibility depends on your blood type and the clinical team's assessment. Choose a group to explore the basics.",
+  selectLabel: "Choose your blood group",
+  disclaimer:
+    "This guide is educational only. A clinician must confirm compatibility for every transfusion.",
+  selectedLabel: "Selected blood type",
+  receiveLabel: "Can receive from",
+  donateLabel: "Can donate to",
+} as const;
+
+export const homeBloodGroups = [
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+  "O+",
+  "O-",
+] as const;
+
+export const homeBloodCompatibility = {
+  "A+": { receive: ["A+", "A-", "O+", "O-"], donate: ["A+", "AB+"] },
+  "A-": { receive: ["A-", "O-"], donate: ["A+", "A-", "AB+", "AB-"] },
+  "B+": { receive: ["B+", "B-", "O+", "O-"], donate: ["B+", "AB+"] },
+  "B-": { receive: ["B-", "O-"], donate: ["B+", "B-", "AB+", "AB-"] },
+  "AB+": { receive: homeBloodGroups, donate: ["AB+"] },
+  "AB-": { receive: ["A-", "B-", "AB-", "O-"], donate: ["AB+", "AB-"] },
+  "O+": { receive: ["O+", "O-"], donate: ["O+", "A+", "B+", "AB+"] },
+  "O-": { receive: ["O-"], donate: ["A+", "B+", "AB+", "O+"] },
+} as const;
