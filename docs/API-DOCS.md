@@ -8,7 +8,7 @@
 
 The source documents require Express APIs for user/profile operations, donor search, donation requests, funding, and chatbot requests. They do **not** specify Express endpoint URLs, HTTP methods, API versioning, or a request/response envelope. The architecture also explicitly leaves exact endpoint paths as an implementation decision.
 
-For the initial connectivity check only, `GET /api/health` is explicitly approved as an operational endpoint. It does not finalize any product-domain route. Other routes below remain **Not specified** and document required API operations and their logical inputs/outputs, not deployable URLs. Confirm the HTTP method, URL, wire field names, and response envelope before implementing those operations.
+For the initial connectivity check only, `GET /api/health` is explicitly approved as an operational endpoint. It does not finalize any product-domain route. The Funding module is the implemented exception documented in §7; its methods, URLs, and response contracts are deployable contracts. Other routes below remain **Not specified** and document required API operations and their logical inputs/outputs, not deployable URLs. Confirm the HTTP method, URL, wire field names, and response envelope before implementing those operations.
 
 Frontend routes such as `/dashboard/profile` and `/dashboard/all-users` are web pages, not Express API endpoints.
 
@@ -49,7 +49,7 @@ The status-code mapping below is a recommended convention, not a confirmed wire 
 | `502` | Payment-provider or AI-provider failure |
 | `500` | Unexpected server failure |
 
-Use the application's final shared error envelope once it is agreed. Do not expose stack traces, database details, secrets, or unnecessary personal data.
+Use the application's final shared error envelope once it is agreed. The implemented Funding module uses `{ "error": { "message": "..." } }`; this is a module contract only and does not finalize the shared envelope for other modules. Do not expose stack traces, database details, secrets, or unnecessary personal data.
 
 ### Pagination and filtering
 
@@ -243,42 +243,103 @@ The table lists logical operations, not separate confirmed URL paths. The implem
 
 ## 7. Funding and payment module
 
+Implemented provider: **SSLCommerz**. Local development uses Sandbox with `SSLCZ_IS_LIVE=false`. Currency is fixed to BDT. Amounts must be positive whole numbers. Initiation is not proof of payment; a final contribution record is created only after server-side provider verification. A development-only mock mode supports local UI and callback testing without a public callback URL; it never verifies a payment and never writes a contribution.
+
 | Operation | Method | URL | Authentication | Allowed roles |
 |---|---|---|---|---|
-| List funding records | Not specified | Not specified | Required | Donor, Volunteer, Admin |
-| Initiate contribution | Not specified | Not specified | Required | Donor, Volunteer, Admin |
-| Receive/verify provider callback | Provider-defined; not specified | Not specified | Provider authentication/signature verification required; details depend on provider | Selected payment provider |
+| Initiate contribution | `POST` | `/api/funding/initiate` | Required via Better Auth session | Donor, Volunteer, Admin |
+| List verified contributions | `GET` | `/api/funding/history` | Required via Better Auth session | Donor, Volunteer, Admin |
+| Funding summary | `GET` | `/api/funding/summary` | Required via Better Auth session | Donor, Volunteer, Admin |
+| SSLCommerz success callback | `GET`, `POST` | `/api/funding/success` | Provider redirect; server validates with SSLCommerz | SSLCommerz |
+| SSLCommerz fail callback | `GET`, `POST` | `/api/funding/fail` | Provider redirect; no record is created | SSLCommerz |
+| SSLCommerz cancel callback | `GET`, `POST` | `/api/funding/cancel` | Provider redirect; no record is created | SSLCommerz |
+| Local mock success | `GET`, `POST` | `/api/funding/mock/success` | Public only when `SSLCZ_MOCK_MODE=true` and `NODE_ENV=development` or `test` | Development only |
+| Local mock failure | `GET`, `POST` | `/api/funding/mock/fail` | Public only when mock mode is enabled | Development only |
+| Local mock cancellation | `GET`, `POST` | `/api/funding/mock/cancel` | Public only when mock mode is enabled | Development only |
 
-The funding page is private and is available to signed-in users. The assignment allows **Stripe or SSLCommerz**; one provider must be selected. Currency, amount limits, fees, payment-result states, refunds, and callback formats are not defined.
-
-### List funding records
-
-- **Purpose:** Show the funding table with contributor name, contribution amount, and funding date.
-- **Request parameters/body:** No filters or pagination are specified.
-- **Authentication / allowed roles:** Required; any signed-in role (Donor, Volunteer, Admin).
-- **Success payload (conceptual):** Confirmed funding records. Contributor name may be resolved from the linked user record. Exact visibility distinctions for volunteers are unresolved.
-- **Possible errors:** Recommended `401`, `403`, `500`.
+No IPN endpoint is implemented. `GET` and `POST` are accepted on callback paths because SSLCommerz redirects and test requests may use either method.
 
 ### Initiate contribution
 
-- **Purpose:** Start the payment flow for a signed-in contribution.
-- **Request body (conceptual):** Contribution amount. Currency and other payment fields depend on the selected provider and unresolved product decisions.
-- **Authentication / allowed roles:** Required; any signed-in role.
-- **Success payload (conceptual):** Provider checkout or next-step information. Exact fields depend on the selected provider and are not specified.
-- **Recording rule:** Initiation is not proof of payment. Create a funding record only after trusted server-side provider verification confirms success.
-- **Possible errors:** Recommended `400`, `401`, `403`, `502`, `500`.
+- **Purpose:** Create an SSLCommerz checkout session, or a local mock checkout when mock mode is enabled.
+- **Request body:** `{ "amount": 1000 }`. The schema is strict; name, email, user ID, role, payment status, and transaction fields are rejected.
+- **Identity:** Contributor identity is read from the authenticated Better Auth session. It is never accepted from the request body.
+- **Transaction ID:** The server generates a unique `tran_id` containing compact contributor identity, a random nonce, and amount, signed with a server-side HMAC key. Real tokens use the store password as the key and begin `R1`; mock tokens use a development-only key and begin `M1`. The signed ID is returned to the client only as a correlation reference.
+- **Success response:** `200 { "checkout": { "providerTransactionId": "R1...", "redirectUrl": "https://sandbox.sslcommerz.com/...", "mode": "sandbox" } }`
+  - Mock mode returns `mode: "mock"` and a client-local `redirectUrl` carrying `payment=mock_checkout`, `tran_id`, and `amount`.
+- **Errors:** `400` for validation errors, `401` when unauthenticated, and `500` with a generic message for provider/session/configuration failures. Missing credentials are reported by variable name only; values, provider details, and secrets are never returned.
+- **Recording rule:** This endpoint performs no funding-record write.
 
-### Receive and verify provider callback
+### List verified contributions
 
-- **Purpose:** Verify a payment result and record a confirmed contribution.
-- **Method / URL / request schema:** Provider-defined and not specified. Do not publish a callback route until Stripe or SSLCommerz is selected and its official integration contract is agreed.
-- **Authentication:** Verify provider signatures or transaction status using the provider's approved mechanism; do not trust a browser redirect alone.
-- **Success outcome:** Store contributor, amount, date, currency, selected provider, and provider transaction reference as required by the finalized schema. Process retries idempotently.
-- **Possible errors:** Provider-specific failure handling is unresolved. A failed or unverified payment must not be reported or stored as successful funding.
+- **Purpose:** Populate the recent-contributions table.
+- **Request parameters/body:** None. No filters or pagination are implemented.
+- **Scope:** The `funding` collection holds only final provider-verified contributions. Queries explicitly scope to `provider: "sslcommerz"`, newest first. Failed, canceled, unverified, and mock attempts are never stored.
+- **Success response:**
+
+```json
+{
+  "contributions": [
+    {
+      "id": "65f0...",
+      "contributorName": "Ayesha Begum",
+      "amount": "1000",
+      "fundedAt": "2026-12-22T10:15:30.000Z"
+    }
+  ]
+}
+```
+
+- `amount` is a string containing the whole BDT value stored as MongoDB `Decimal128`.
+- `contributorName` is resolved from the authoritative Better Auth `user` collection.
+- **Errors:** `401` when unauthenticated; `500` with a generic message on server failure.
+
+### Funding summary
+
+- **Purpose:** Provide the totals shown above the funding form.
+- **Request parameters/body:** None.
+- **Scope:** Only final verified SSLCommerz contribution records are included. `supporterCount` counts contribution records, not distinct users; distinct-user counting remains an open product decision.
+- **Success response:** `200 { "summary": { "totalContributions": "12500", "supporterCount": 7 } }`
+- **Errors:** `401` when unauthenticated; `500` with a generic message on server failure.
+
+### Receive and verify provider callbacks
+
+- **Success callback inputs:** `val_id` and `tran_id` are required. Extra provider fields are accepted and ignored. No callback field is treated as proof of payment.
+- **Server verification:** The adapter calls SSLCommerz validation and transaction-validation APIs, requires `VALID` status from both, and checks that provider transaction ID, amount, currency, and the signed real transaction token match.
+- **Success outcome:** Only after verification succeeds does the service insert the final contribution. Duplicate or retried callbacks are handled idempotently by the unique `(provider, providerTransactionId)` index; an existing record is returned instead of inserting a second one.
+- **Mock exclusion:** The service rejects any verification result whose `mode` is `mock`. Mock callbacks do not call verification or the service and cannot create a real contribution.
+- **Fail/cancel outcome:** The server redirects without verifying a payment and never creates a contribution record.
+- **Response:** Real callbacks `302` redirect to the configured client URL with `payment=success|failed|canceled|invalid`; mock callbacks use `payment=mock-success|mock-failed|mock-canceled|invalid`. `tran_id` is included when available.
+- **Errors:** Invalid, unverifiable, or failed payments are reported only as the generic redirect status. Details are not exposed.
+
+### Local mock testing
+
+1. Copy `server/.env.example` to `server/.env`. Set `SSLCZ_MOCK_MODE=true` and leave `SSLCZ_STORE_ID` / `SSLCZ_STORE_PASSWORD` blank. A public callback URL is not required.
+2. Start the server and client, sign in, choose a whole BDT amount, and submit **Pay Now**.
+3. The browser opens `/funding?payment=mock_checkout&tran_id=M1...&amount=...`. The page shows explicit **Local mock checkout** simulation buttons.
+4. Simulate success, failure, or cancellation. Each result is labeled as a mock outcome, and history and summary remain unchanged because no record is written.
+5. Set `SSLCZ_MOCK_MODE=false` (or use any `NODE_ENV` other than `development` or `test`) to disable mock checkout and callback routes; mock callbacks then redirect with `payment=invalid`.
+
+### Real Sandbox readiness
+
+Real checkout requires `SSLCZ_STORE_ID` and `SSLCZ_STORE_PASSWORD` in `server/.env`, `SSLCZ_IS_LIVE=false`, `SSLCZ_MOCK_MODE=false`, a publicly reachable `SSLCZ_CALLBACK_BASE_URL`, and `SSLCZ_CLIENT_URL`. The adapter uses the fixed Sandbox base URL and BDT currency. Completing a real payment and observing a verified callback is a manual step because it needs provider-hosted checkout and a public callback origin; mock mode must not be used as evidence that a real payment succeeded.
+
+### Server configuration
+
+Credentials are read only by the Express server and are never sent to the browser:
+
+| Variable | Purpose |
+|---|---|
+| `SSLCZ_STORE_ID` | Store identifier sent to SSLCommerz. |
+| `SSLCZ_STORE_PASSWORD` | Store password and HMAC key source; secret. |
+| `SSLCZ_IS_LIVE` | `false` selects Sandbox; `true` selects live. Mock mode takes precedence in development. |
+| `SSLCZ_MOCK_MODE` | Development-only mock checkout/simulation flag; ignored in production. |
+| `SSLCZ_CALLBACK_BASE_URL` | Public server origin used to build real callback URLs. Not required for local mock testing. |
+| `SSLCZ_CLIENT_URL` | Client origin used for post-payment redirects. Defaults to `http://localhost:3000`. |
 
 ### Dashboard funding totals
 
-The Admin dashboard must show total users/donors, total funding, and total donation requests. The Volunteer dashboard must show total funding. The documents require these values but do not define a dashboard-summary endpoint, method, URL, payload, or whether the UI composes them from other operations. No separate route is specified here.
+The Admin dashboard must show total users/donors, total funding, and total donation requests. The Volunteer dashboard must show total funding. `GET /api/funding/summary` now supplies total funding for authenticated callers; the remaining dashboard counts are still unspecified.
 
 ## 8. AI chatbot module
 
@@ -304,7 +365,7 @@ The Admin dashboard must show total users/donors, total funding, and total donat
 | Donor status change | Own request only; `inprogress` → `done` or `canceled`. |
 | Volunteer status change | Volunteer can update status only; exact transition matrix is unresolved. |
 | Admin request management | Admin can manage requests across users; exact status transition and post-status edit/delete rules remain unresolved. |
-| Funding | Authenticated contributor; positive amount is a database-design recommendation. Record funding only after verified provider success. Currency/provider-specific validation remains unresolved. |
+| Funding | SSLCommerz with `SSLCZ_IS_LIVE=false` for Sandbox; authenticated contributor from session; strict positive whole-number BDT amount; server-signed transaction ID; provider validation required before record creation; duplicate callbacks are idempotent; development-only mock mode never verifies or records a payment. Amount limits, fees, refunds, and distinct-user counting remain unresolved. |
 | Chatbot | Keep answers general and include the medical-advice disclaimer. Input constraints and provider policies are not specified. |
 
 ## 10. Decisions required before route implementation
@@ -314,7 +375,7 @@ The Admin dashboard must show total users/donors, total funding, and total donat
 3. Decide the stored default role string (`donor` or `user`) and resolve whether Admin promotion is through the UI or database only.
 4. Confirm donor-search result fields, contact visibility, partial-location behavior, and whether every search filter is mandatory.
 5. Confirm request pagination/filter parameters, sort order, volunteer/admin status transitions, request edit/delete rules by status, and single- versus multi-donor claims.
-6. Select Stripe or SSLCommerz; define currency, payment initiation/confirmation, callback verification, amount limits, fees, idempotency, failure, cancellation, and refund behavior.
+6. SSLCommerz Sandbox configuration, fixed BDT currency, callback verification, idempotency, and production-disabled local mock mode are implemented in §7. Amount limits, fees, refund behavior, and whether supporter count means records or distinct users remain open.
 7. Confirm whether chatbot access is public, and define the provider, request limits, response language, retention policy, and unavailable/error behavior.
 8. Agree on a response envelope and exact error payload. The current documents require clear errors but do not define a wire format.
 

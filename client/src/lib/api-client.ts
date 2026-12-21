@@ -16,7 +16,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-function getApiUrl(path: string): URL {
+export function getApiUrl(path: string): URL {
   const configuredBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
 
   if (!configuredBaseUrl) {
