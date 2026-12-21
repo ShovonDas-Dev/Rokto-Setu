@@ -8,6 +8,7 @@ export type DonationRequestStatus =
 
 export type DonationRequest = {
   id: string;
+  requesterUserId?: string;
   recipientName: string;
   district: string;
   upazila: string;

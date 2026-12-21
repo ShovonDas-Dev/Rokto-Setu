@@ -14,10 +14,13 @@ import {
   LuHeartHandshake,
   LuHospital,
   LuInbox,
+  LuLoaderCircle,
   LuMapPin,
   LuMessageSquareText,
   LuRefreshCw,
+  LuX,
 } from "react-icons/lu";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { authClient } from "@/lib/auth-client";
@@ -49,6 +52,12 @@ const STATUS_CLASSES: Record<DonationRequestStatus, string> = {
   approved: "border-accent/30 bg-accent-soft text-accent-foreground",
   rejected: "border-error/30 bg-primary-soft text-error",
 };
+
+const RESPONSE_STATUSES = new Set<DonationRequestStatus>(["pending", "approved"]);
+
+function canRespondToRequest(request: DonationRequest): boolean {
+  return RESPONSE_STATUSES.has(request.status);
+}
 
 function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiRequestError ? error.message : fallback;
@@ -172,6 +181,16 @@ export function RequestDetails({ requestId }: RequestDetailsProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const [confirmRequestId, setConfirmRequestId] = useState<string | null>(null);
+  const [isSubmittingResponse, setIsSubmittingResponse] = useState(false);
+  const [responseState, setResponseState] = useState<{
+    requestId: string;
+    hasResponded: boolean;
+  } | null>(null);
+
+  const isConfirmOpen = confirmRequestId === requestId;
+  const hasResponded =
+    responseState?.requestId === requestId && responseState.hasResponded;
 
   useEffect(() => {
     if (!isSessionPending && !isSignedIn) {
@@ -222,6 +241,46 @@ export function RequestDetails({ requestId }: RequestDetailsProps) {
     };
   }, [fetchRequest, isSignedIn]);
 
+  useEffect(() => {
+    if (!isSignedIn || user?.role !== "donor") return;
+
+    let active = true;
+
+    apiRequest<{ responses: { requestId: string }[] }>(
+      "/api/donation-responses/my",
+    )
+      .then((result) => {
+        if (active) {
+          setResponseState({
+            requestId,
+            hasResponded: result.responses.some(
+              (item) => item.requestId === requestId,
+            ),
+          });
+        }
+      })
+      .catch(() => {
+        // The POST endpoint still enforces duplicate prevention.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isSignedIn, requestId, user?.role]);
+
+  useEffect(() => {
+    if (!isConfirmOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !isSubmittingResponse) {
+        setConfirmRequestId(null);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isConfirmOpen, isSubmittingResponse]);
+
   function handleRetry() {
     setIsLoading(true);
     setLoadError("");
@@ -247,6 +306,53 @@ export function RequestDetails({ requestId }: RequestDetailsProps) {
         );
       })
       .finally(() => setIsLoading(false));
+  }
+
+  const isOwnRequest = Boolean(
+    request && user?.id && request.requesterUserId && user.id === request.requesterUserId,
+  );
+  const canDonate = Boolean(
+    request && canRespondToRequest(request) && !isOwnRequest && !hasResponded,
+  );
+  const donateDisabledReason = isOwnRequest
+    ? "You cannot donate to your own request."
+    : hasResponded
+      ? "You have already responded to this request."
+      : request && !canRespondToRequest(request)
+        ? "This request is not open for responses."
+        : "";
+
+  function closeConfirm() {
+    if (!isSubmittingResponse) setConfirmRequestId(null);
+  }
+
+  async function handleDonateSubmit() {
+    if (!request || isSubmittingResponse || hasResponded) return;
+
+    setIsSubmittingResponse(true);
+
+    try {
+      await apiRequest<{ response: { id: string } }>("/api/donation-responses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: request.id }),
+      });
+
+      setResponseState({ requestId, hasResponded: true });
+      setConfirmRequestId(null);
+      toast.success("Your donation response has been submitted.");
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        setResponseState({ requestId, hasResponded: true });
+        setConfirmRequestId(null);
+      }
+
+      toast.error(
+        getErrorMessage(error, "Could not submit your donation response."),
+      );
+    } finally {
+      setIsSubmittingResponse(false);
+    }
   }
 
   const backLink = (
@@ -504,9 +610,25 @@ export function RequestDetails({ requestId }: RequestDetailsProps) {
             </div>
 
             <div className="mt-6 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-1">
-              <Button className="w-full">
-                <LuHeartHandshake aria-hidden="true" className="size-4" />
-                I Can Donate
+              <Button
+                className="w-full"
+                disabled={!canDonate || isSubmittingResponse}
+                onClick={() => setConfirmRequestId(request.id)}
+                title={donateDisabledReason || undefined}
+              >
+                {isSubmittingResponse ? (
+                  <LuLoaderCircle
+                    aria-hidden="true"
+                    className="size-4 animate-spin"
+                  />
+                ) : (
+                  <LuHeartHandshake aria-hidden="true" className="size-4" />
+                )}
+                {hasResponded
+                  ? "Response sent"
+                  : isSubmittingResponse
+                    ? "Submitting..."
+                    : "I Can Donate"}
               </Button>
               <Button className="w-full" variant="outline">
                 <LuHandHelping aria-hidden="true" className="size-4" />
@@ -515,6 +637,103 @@ export function RequestDetails({ requestId }: RequestDetailsProps) {
             </div>
           </motion.aside>
         </motion.div>
+
+        {isConfirmOpen && request && (
+          <div
+            className="fixed inset-0 z-[100] grid place-items-center bg-black/50 px-4 py-6"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeConfirm();
+            }}
+            role="presentation"
+          >
+            <div
+              aria-labelledby="donate-confirm-title"
+              aria-modal="true"
+              className="grid w-full max-w-md gap-4 rounded-card border border-border bg-surface p-6 shadow-menu"
+              role="dialog"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-10 flex-none place-items-center rounded-full bg-primary-soft text-primary-text [&>svg]:size-5"
+                  >
+                    <LuHeartHandshake />
+                  </span>
+                  <div className="grid gap-1">
+                    <h2
+                      className="text-lg font-extrabold tracking-[-0.03em] text-text-primary"
+                      id="donate-confirm-title"
+                    >
+                      Confirm your interest
+                    </h2>
+                    <p className="text-sm text-text-muted">
+                      Your name and email will be shared with the request owner.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  aria-label="Close dialog"
+                  className="grid size-8 flex-none place-items-center rounded-full text-text-muted transition-colors hover:text-text-primary"
+                  onClick={closeConfirm}
+                  type="button"
+                >
+                  <LuX aria-hidden="true" className="size-4" />
+                </button>
+              </div>
+
+              <dl className="grid gap-3 rounded-control border border-border bg-surface-muted/60 p-4">
+                <div className="grid gap-1">
+                  <dt className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-text-muted">
+                    Name
+                  </dt>
+                  <dd className="m-0 text-sm font-semibold text-text-primary">
+                    {user?.name || "—"}
+                  </dd>
+                </div>
+                <div className="grid gap-1">
+                  <dt className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-text-muted">
+                    Email
+                  </dt>
+                  <dd className="m-0 text-sm font-semibold text-text-primary">
+                    {user?.email || "—"}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="m-0 text-sm leading-relaxed text-text-muted">
+                Confirm only if you can donate for {request.recipientName} at{" "}
+                {request.hospitalName}.
+              </p>
+
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  disabled={isSubmittingResponse}
+                  onClick={closeConfirm}
+                  type="button"
+                  variant="secondary"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  disabled={isSubmittingResponse}
+                  onClick={() => void handleDonateSubmit()}
+                  type="button"
+                >
+                  {isSubmittingResponse ? (
+                    <LuLoaderCircle
+                      aria-hidden="true"
+                      className="size-4 animate-spin"
+                    />
+                  ) : (
+                    <LuHeartHandshake aria-hidden="true" className="size-4" />
+                  )}
+                  {isSubmittingResponse ? "Submitting..." : "Confirm donation"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </>
     );
   }

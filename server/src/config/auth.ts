@@ -67,7 +67,18 @@ export const auth = betterAuth({
         returned: true,
       },
 
-     
+      donationCount: {
+        type: "number",
+        defaultValue: 0,
+        required: false,
+        returned: true,
+      },
+
+      lastDonationDate: {
+        type: "date",
+        required: false,
+        returned: true,
+      },
     },
   },
 

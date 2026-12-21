@@ -1,5 +1,6 @@
 import cors from "cors";
 import express from "express";
+import donationResponsesRouter from "./modules/donation-responses/donation-responses.routes.js";
 import donationRequestsRouter from "./modules/donation-requests/donation-requests.routes.js";
 import usersRouter from "./modules/users/users.routes.js";
 import { errorHandler } from "./shared/error-handler.js";
@@ -24,6 +25,7 @@ app.get("/api/health", (_request, response) => {
 
 app.use("/api/users", usersRouter);
 app.use("/api/donation-requests", donationRequestsRouter);
+app.use("/api/donation-responses", donationResponsesRouter);
 
 app.use(errorHandler);
 
