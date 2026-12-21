@@ -37,9 +37,7 @@ function resolvePageTitle(role: DashboardRole, pathname: string): string {
   for (const section of sections) {
     for (const item of section.items) {
       if (item.href === "/profile") continue;
-      if (item.href === `/dashboard/${role}`) {
-        if (pathname === item.href) return item.label;
-      } else if (pathname === item.href || pathname.startsWith(`${item.href}/`)) {
+      if (pathname === item.href || pathname.startsWith(`${item.href}/`)) {
         return item.label;
       }
     }

@@ -8,6 +8,8 @@ import {
   LuCirclePlus,
   LuList,
   LuShieldCheck,
+  LuSearch,
+  LuHeart,
 } from "react-icons/lu";
 
 export type DashboardNavItem = {
@@ -50,16 +52,17 @@ export const volunteerNav: DashboardNavSection[] = [
   {
     title: "Overview",
     items: [
-      {
-        label: "Dashboard",
-        href: "/dashboard/volunteer",
-        icon: LuLayoutDashboard,
-      },
+      { label: "Dashboard", href: "/dashboard", icon: LuLayoutDashboard },
     ],
   },
   {
     title: "Management",
     items: [
+      {
+        label: "Volunteer Workspace",
+        href: "/dashboard/volunteer",
+        icon: LuLayoutDashboard,
+      },
       {
         label: "All Blood Requests",
         href: "/dashboard/volunteer/all-blood-donation-request",
@@ -70,6 +73,13 @@ export const volunteerNav: DashboardNavSection[] = [
         href: "/dashboard/volunteer/funding",
         icon: LuHandCoins,
       },
+    ],
+  },
+  {
+    title: "Discover",
+    items: [
+      { label: "Find a donor", href: "/search", icon: LuSearch },
+      { label: "Open requests", href: "/donation-requests", icon: LuHeart },
     ],
   },
   {

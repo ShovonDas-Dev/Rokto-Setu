@@ -19,7 +19,9 @@ type DashboardSidebarProps = {
 };
 
 function isActive(pathname: string, href: string) {
-  if (href === "/profile") return pathname === "/profile";
+  if (href === "/profile" || href === "/dashboard") {
+    return pathname === href;
+  }
   // exact match for role home, prefix match for sub-pages
   if (href === `/dashboard/${href.split("/")[2]}` && href.split("/").length === 3) {
     return pathname === href;

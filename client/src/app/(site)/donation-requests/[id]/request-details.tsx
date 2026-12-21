@@ -10,6 +10,8 @@ import {
   LuCircleAlert,
   LuClock,
   LuDroplet,
+  LuHandHelping,
+  LuHeartHandshake,
   LuHospital,
   LuInbox,
   LuMapPin,
@@ -499,6 +501,17 @@ export function RequestDetails({ requestId }: RequestDetailsProps) {
                 />
                 <span>Posted on {formatPostedDate(request.createdAt)}</span>
               </div>
+            </div>
+
+            <div className="mt-6 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-1">
+              <Button className="w-full">
+                <LuHeartHandshake aria-hidden="true" className="size-4" />
+                I Can Donate
+              </Button>
+              <Button className="w-full" variant="outline">
+                <LuHandHelping aria-hidden="true" className="size-4" />
+                Need Help
+              </Button>
             </div>
           </motion.aside>
         </motion.div>
