@@ -34,6 +34,8 @@ type FormValues = {
   upazila: string;
   password: string;
   confirmPassword: string;
+  
+
 };
 
 type FieldErrors = Partial<Record<keyof FormValues | "photo", string>>;
@@ -357,10 +359,11 @@ export function RegisterForm() {
         bloodGroup: formData.bloodGroup,
         district: formData.district,
         upazila: formData.upazila,
+       
       });
 
       if (error) {
-        setFormError(
+        setFormError( 
           mapSignUpError(error.code ?? undefined, error.message ?? null),
         );
         return;
