@@ -39,9 +39,20 @@ export const updateDonationRequestSchema = createDonationRequestSchema
     message: "At least one field is required to update the request.",
   });
 
+export const updateDonationRequestStatusSchema = z
+  .object({
+    status: z.enum(["done", "canceled"], {
+      message: "Status must be done or canceled.",
+    }),
+  })
+  .strict();
+
 export type CreateDonationRequestInput = z.infer<
   typeof createDonationRequestSchema
 >;
 export type UpdateDonationRequestInput = z.infer<
   typeof updateDonationRequestSchema
+>;
+export type UpdateDonationRequestStatusInput = z.infer<
+  typeof updateDonationRequestStatusSchema
 >;

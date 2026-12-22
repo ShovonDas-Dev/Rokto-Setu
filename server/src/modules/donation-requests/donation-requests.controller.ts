@@ -8,11 +8,14 @@ import {
   findDonationRequestById,
   findDonationRequests,
   toDonationRequestResponse,
+  transitionDonationRequestStatus,
   updateDonationRequestById,
+  type DonationRequestStatus,
 } from "./donation-requests.service.js";
 import {
   createDonationRequestSchema,
   updateDonationRequestSchema,
+  updateDonationRequestStatusSchema,
 } from "./donation-requests.validation.js";
 
 function sendError(response: Response, status: number, message: string) {
@@ -135,6 +138,69 @@ export async function getDonationRequestByIdHandler(request: Request, response: 
     return response.status(200).json({ request: toDonationRequestResponse(record) });
   } catch {
     return sendError(response, 500, "Could not load donation request.");
+  }
+}
+
+const DONOR_TRANSITIONABLE_STATUSES: DonationRequestStatus[] = [
+  DONATION_REQUEST_STATUS.approved,
+  DONATION_REQUEST_STATUS.inprogress,
+];
+
+export async function updateDonationRequestStatusHandler(
+  request: Request,
+  response: Response,
+) {
+  try {
+    const session = getAuthSession(response);
+    const role = (session.user as { role?: unknown }).role;
+
+    if (!isDonor(role)) {
+      return sendError(response, 403, "Only donors can update their request status.");
+    }
+
+    const id = String(request.params.id || "");
+    const record = await findDonationRequestById(id);
+
+    if (!record) {
+      return sendError(response, 404, "Donation request not found.");
+    }
+
+    if (record.requesterUserId !== session.user.id) {
+      return sendError(response, 403, "You can only update your own requests.");
+    }
+
+    const parsed = updateDonationRequestStatusSchema.parse(request.body);
+
+    if (!DONOR_TRANSITIONABLE_STATUSES.includes(record.status)) {
+      return sendError(
+        response,
+        409,
+        "Only an in-progress request can be marked done or canceled.",
+      );
+    }
+
+    const updated = await transitionDonationRequestStatus(
+      id,
+      session.user.id,
+      DONOR_TRANSITIONABLE_STATUSES,
+      parsed.status,
+    );
+
+    if (!updated) {
+      return sendError(
+        response,
+        409,
+        "Only an in-progress request can be marked done or canceled.",
+      );
+    }
+
+    return response.status(200).json({ request: toDonationRequestResponse(updated) });
+  } catch (error) {
+    if (error instanceof ZodError) {
+      return sendError(response, 400, getValidationMessage(error));
+    }
+
+    return sendError(response, 500, "Could not update donation request status.");
   }
 }
 

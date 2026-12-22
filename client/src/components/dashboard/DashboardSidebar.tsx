@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LuX } from "react-icons/lu";
 import { BrandLockup } from "@/components/layout/BrandLockup";
+import { AdminSidebar } from "./AdminSidebar";
 import {
   getNavForRole,
   roleMeta,
@@ -143,6 +144,29 @@ function SidebarContent({
 }
 
 export function DashboardSidebar({
+  role,
+  mobileOpen,
+  onMobileClose,
+}: DashboardSidebarProps) {
+  if (role === "admin") {
+    return (
+      <AdminSidebar
+        mobileOpen={mobileOpen}
+        onMobileClose={onMobileClose}
+      />
+    );
+  }
+
+  return (
+    <DefaultDashboardSidebar
+      mobileOpen={mobileOpen}
+      onMobileClose={onMobileClose}
+      role={role}
+    />
+  );
+}
+
+function DefaultDashboardSidebar({
   role,
   mobileOpen,
   onMobileClose,

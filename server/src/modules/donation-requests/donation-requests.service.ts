@@ -148,6 +148,27 @@ export async function updateDonationRequestById(
   );
 }
 
+export async function transitionDonationRequestStatus(
+  id: string,
+  requesterUserId: string,
+  allowedStatuses: DonationRequestStatus[],
+  nextStatus: DonationRequestStatus,
+) {
+  const collection = await getCollection();
+  const objectId = toObjectId(id);
+  if (!objectId) return null;
+
+  return collection.findOneAndUpdate(
+    {
+      _id: objectId,
+      requesterUserId,
+      status: { $in: allowedStatuses },
+    },
+    { $set: { status: nextStatus, updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
+}
+
 export async function deleteDonationRequestById(id: string) {
   const collection = await getCollection();
   const objectId = toObjectId(id);

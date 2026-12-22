@@ -42,6 +42,13 @@ export const auth = betterAuth({
         returned: true,
       },
 
+      status: {
+        type: "string",
+        defaultValue: "active",
+        required: false,
+        returned: true,
+      },
+
       donorAvailability: {
         type: "string",
         defaultValue: "active",

@@ -1,12 +1,5 @@
-﻿import { DashboardPagePlaceholder } from "@/components/dashboard/DashboardPagePlaceholder";
-import { LuLayoutDashboard } from "react-icons/lu";
+﻿import { redirect } from "next/navigation";
 
 export default function AdminDashboardPage() {
-  return (
-    <DashboardPagePlaceholder
-      description="Overview of platform activity, users, funding, and donation requests."
-      icon={LuLayoutDashboard}
-      title="Admin Overview"
-    />
-  );
+  redirect("/dashboard/admin/dashboard");
 }

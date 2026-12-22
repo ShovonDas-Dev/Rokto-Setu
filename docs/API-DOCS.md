@@ -74,16 +74,22 @@ Do not document or implement Better Auth route paths, JWT claims, token exchange
 
 ## 4. Users and profiles module
 
-User identity, profile, role, and account status use the single authoritative Better Auth user record described in [DATABASE.md](./DATABASE.md). The routes below are required logical operations; their methods and URLs are not specified.
+User identity, profile, role, and account status use the single authoritative Better Auth user record described in [DATABASE.md](./DATABASE.md). The admin user-management routes are implemented under `/api/users` as listed below; profile operations remain unchanged.
 
 | Operation | Method | URL | Authentication | Allowed roles |
 |---|---|---|---|---|
 | Read own profile | Not specified | Not specified | Required | Donor, Volunteer, Admin |
-| Update own profile | Not specified | Not specified | Required | Donor, Volunteer, Admin |
-| List users | Not specified | Not specified | Required | Admin |
-| Change user status | Not specified | Not specified | Required | Admin |
-| Promote donor to volunteer | Not specified | Not specified | Required | Admin |
-| Promote donor/volunteer to admin | Not specified | Not specified | Required only if UI promotion is approved | Admin, subject to the unresolved promotion conflict |
+| Update own profile | `PATCH` | `/api/users/me` | Required | Donor, Volunteer, Admin |
+| List users | `GET` | `/api/users` | Required | Admin |
+| Change user status | `PATCH` | `/api/users/:id/status` | Required | Admin |
+| Promote donor to volunteer | `PATCH` | `/api/users/:id/role` | Required | Admin |
+| Promote donor/volunteer to admin | Not implemented | Not implemented | Required only if UI promotion is approved | Admin, subject to the unresolved promotion conflict |
+
+**Implemented admin user-management contract:**
+
+- `GET /api/users` returns `{ "users": [{ "id", "name", "email", "image", "role", "status", "bloodGroup", "district", "upazila" }] }`, newest first. It returns only these fields and never credentials or session data. Search, role/status filters, and pagination are applied in the admin UI over this list.
+- `PATCH /api/users/:id/status` accepts `{ "status": "active" | "blocked" }` and returns `{ "user": { ... } }` using the same user fields. A missing user returns `404`.
+- `PATCH /api/users/:id/role` accepts `{ "role": "donor" | "volunteer" }` and returns `{ "user": { ... } }`. Admin-only role promotion is not exposed: assigning `admin` is rejected, and an existing admin account cannot be changed through this route. Changing between donor and volunteer is supported.
 
 ### Read own profile
 
@@ -102,27 +108,27 @@ User identity, profile, role, and account status use the single authoritative Be
 
 ### List users
 
-- **Purpose:** Populate the Admin all-users table with avatar, email, name, role, and status.
-- **Request parameters/body:** Optional filter by `active` or `blocked`. Pagination may be provided; parameter names and response metadata are not specified.
-- **Authentication / allowed roles:** Required; Admin only.
-- **Success payload (conceptual):** Matching user rows containing only the fields needed by the table.
-- **Possible errors:** Recommended `400`, `401`, `403`, `500`.
+- **Purpose:** Populate the Admin all-users table with avatar, email, name, role, status, blood group, and location.
+- **Request parameters/body:** None. Returns all users; the admin UI performs search, role/status filters, and pagination.
+- **Authentication / allowed roles:** Required; Admin only (`401` unauthenticated, `403` non-admin).
+- **Success payload:** `{ "users": [...] }` with `id`, `name`, `email`, `image`, `role`, `status`, `bloodGroup`, `district`, and `upazila`.
+- **Possible errors:** `401`, `403`, `500`.
 
 ### Change user status
 
 - **Purpose:** Block an active user or unblock a blocked user.
-- **Request parameters/body (conceptual):** Target user identity and desired action/status. The target identity must come from the resource being changed, not an untrusted body claim. Exact field names are not specified.
+- **Request parameters/body:** `{ "status": "active" | "blocked" }`; the target user ID comes from the route parameter.
 - **Business rules:** Admin only; transitions are `active` → `blocked` and `blocked` → `active`. A blocked user cannot create a donation request.
-- **Success payload (conceptual):** Updated user role/status fields.
-- **Possible errors:** Recommended `400`, `401`, `403`, `404`, `500`.
+- **Success payload:** `{ "user": { ... } }` with the updated user fields.
+- **Possible errors:** `400`, `401`, `403`, `404`, `500`.
 
 ### Promote a user
 
-- **Purpose:** Promote a donor to volunteer; the assignment also describes promoting a donor or volunteer to admin.
-- **Request parameters/body:** Target user and requested role; wire fields are not specified.
-- **Authentication / allowed roles:** Admin action. Donor-to-volunteer is required. Admin promotion conflicts with the instruction to create admins by editing the database.
-- **Success payload (conceptual):** Updated role, without credentials or session data.
-- **Possible errors:** Recommended `400`, `401`, `403`, `404`, `500`.
+- **Purpose:** Change a non-admin user between `donor` and `volunteer`.
+- **Request parameters/body:** `{ "role": "donor" | "volunteer" }`; the target user ID comes from the route parameter.
+- **Authentication / allowed roles:** Admin only. Admin promotion conflicts with the instruction to create admins by editing the database and is not exposed.
+- **Success payload:** `{ "user": { ... } }` with the updated role and user fields, without credentials or session data.
+- **Possible errors:** `400`, `401`, `403`, `404`, `500`.
 - **Open decision:** Do not expose or implement an admin-promotion operation until the UI-versus-database conflict is resolved.
 
 ## 5. Donor search module

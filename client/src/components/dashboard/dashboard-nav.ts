@@ -8,6 +8,7 @@ import {
   LuCirclePlus,
   LuHandHeart,
   LuList,
+  LuClipboardList,
   LuShieldCheck,
   LuSearch,
   LuHeart,
@@ -28,17 +29,21 @@ export const adminNav: DashboardNavSection[] = [
   {
     title: "Overview",
     items: [
-      { label: "Dashboard", href: "/dashboard/admin", icon: LuLayoutDashboard },
+      {
+        label: "Dashboard",
+        href: "/dashboard/admin/dashboard",
+        icon: LuLayoutDashboard,
+      },
     ],
   },
   {
     title: "Management",
     items: [
-      { label: "All Users", href: "/dashboard/admin/all-users", icon: LuUsers },
+      { label: "People", href: "/dashboard/admin/all-users", icon: LuUsers },
       {
-        label: "All Blood Requests",
-        href: "/dashboard/admin/all-blood-donation-request",
-        icon: LuDroplet,
+        label: "All Requests",
+        href: "/dashboard/admin/all-requests",
+        icon: LuClipboardList,
       },
       { label: "Funding", href: "/dashboard/admin/funding", icon: LuHandCoins },
     ],

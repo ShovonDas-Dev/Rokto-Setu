@@ -10,7 +10,13 @@ import {
   type FormEvent,
 } from "react";
 import { toast } from "sonner";
-import { LuCheck, LuPencil, LuPlus, LuX } from "react-icons/lu";
+import {
+  LuCheck,
+  LuLoaderCircle,
+  LuPencil,
+  LuPlus,
+  LuX,
+} from "react-icons/lu";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -125,6 +131,10 @@ export function MyRequests() {
   const [editing, setEditing] = useState<DonationRequest | null>(null);
   const [draft, setDraft] = useState<EditableFields | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState<
+    "done" | "canceled" | null
+  >(null);
 
   const fetchRequests = useCallback(
     () =>
@@ -271,6 +281,50 @@ export function MyRequests() {
       toast.error(getErrorMessage(error, "Could not update this request."));
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleStatusUpdate(
+    request: DonationRequest,
+    nextStatus: "done" | "canceled",
+  ) {
+    if (updatingId) return;
+
+    setUpdatingId(request.id);
+    setUpdatingStatus(nextStatus);
+
+    try {
+      const result = await apiRequest<{ request: DonationRequest }>(
+        `/api/donation-requests/${encodeURIComponent(request.id)}/status`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus }),
+        },
+      );
+
+      setRequests((current) =>
+        current.map((item) =>
+          item.id === result.request.id ? result.request : item,
+        ),
+      );
+      toast.success(
+        nextStatus === "done"
+          ? "Request marked as completed."
+          : "Request canceled.",
+      );
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          nextStatus === "done"
+            ? "Could not mark this request as done."
+            : "Could not cancel this request.",
+        ),
+      );
+    } finally {
+      setUpdatingId(null);
+      setUpdatingStatus(null);
     }
   }
 
@@ -421,22 +475,56 @@ export function MyRequests() {
                             {visibleStatus === "inprogress" && (
                               <>
                                 <Button
-                                  disabled
+                                  disabled={updatingId === request.id}
+                                  onClick={() =>
+                                    void handleStatusUpdate(request, "done")
+                                  }
                                   size="sm"
-                                  title="Done requires a donor status-change API."
+                                  title="Mark request as done"
                                   variant="outline"
                                 >
-                                  <LuCheck aria-hidden="true" className="size-3.5" />
-                                  Done
+                                  {updatingId === request.id &&
+                                  updatingStatus === "done" ? (
+                                    <LuLoaderCircle
+                                      aria-hidden="true"
+                                      className="size-3.5 animate-spin"
+                                    />
+                                  ) : (
+                                    <LuCheck
+                                      aria-hidden="true"
+                                      className="size-3.5"
+                                    />
+                                  )}
+                                  {updatingId === request.id &&
+                                  updatingStatus === "done"
+                                    ? "Saving..."
+                                    : "Done"}
                                 </Button>
                                 <Button
-                                  disabled
+                                  disabled={updatingId === request.id}
+                                  onClick={() =>
+                                    void handleStatusUpdate(request, "canceled")
+                                  }
                                   size="sm"
-                                  title="Cancel requires a donor status-change API."
+                                  title="Cancel request"
                                   variant="outline"
                                 >
-                                  <LuX aria-hidden="true" className="size-3.5" />
-                                  Cancel
+                                  {updatingId === request.id &&
+                                  updatingStatus === "canceled" ? (
+                                    <LuLoaderCircle
+                                      aria-hidden="true"
+                                      className="size-3.5 animate-spin"
+                                    />
+                                  ) : (
+                                    <LuX
+                                      aria-hidden="true"
+                                      className="size-3.5"
+                                    />
+                                  )}
+                                  {updatingId === request.id &&
+                                  updatingStatus === "canceled"
+                                    ? "Saving..."
+                                    : "Cancel"}
                                 </Button>
                               </>
                             )}

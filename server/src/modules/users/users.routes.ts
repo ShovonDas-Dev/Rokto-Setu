@@ -7,6 +7,11 @@ import {
 } from "../../middleware/require-auth.js";
 import { readErrorMessage, toHeaders } from "../../shared/http.js";
 import { REST_DAYS } from "../../shared/constants.js";
+import {
+  listUsersHandler,
+  updateUserRoleHandler,
+  updateUserStatusHandler,
+} from "./users.controller.js";
 
 const router = Router();
 
@@ -52,6 +57,11 @@ function sendError(
 ) {
   return response.status(status).json({ error: { message } });
 }
+
+router.get("/", requireAuth, listUsersHandler);
+
+router.patch("/:id/status", requireAuth, updateUserStatusHandler);
+router.patch("/:id/role", requireAuth, updateUserRoleHandler);
 
 router.patch("/me", requireAuth, async (request, response) => {
   try {

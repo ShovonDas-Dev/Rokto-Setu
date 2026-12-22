@@ -6,7 +6,7 @@ export type AuthSession = NonNullable<
   Awaited<ReturnType<typeof auth.api.getSession>>
 >;
 
-const UNAUTHORIZED_MESSAGE = "You must be signed in to update your profile.";
+const UNAUTHORIZED_MESSAGE = "You must be signed in to continue.";
 
 export const requireAuth: RequestHandler = async (request, response, next) => {
   try {

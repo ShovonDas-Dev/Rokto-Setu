@@ -9,6 +9,7 @@ export function normalizeDashboardRole(role: unknown): DashboardRole {
 }
 
 export function dashboardHomeForRole(role: DashboardRole): string {
+  if (role === "admin") return "/dashboard/admin/dashboard";
   return `/dashboard/${role}`;
 }
 
