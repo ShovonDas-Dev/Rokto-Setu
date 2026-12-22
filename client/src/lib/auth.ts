@@ -34,6 +34,24 @@ export const auth = betterAuth({
       bloodGroup: { type: "string", required: false, returned: true },
       district: { type: "string", required: false, returned: true },
       upazila: { type: "string", required: false, returned: true },
+      // Must mirror server/src/config/auth.ts so get-session returns them.
+      donorAvailability: {
+        type: "string",
+        defaultValue: "active",
+        required: false,
+        returned: true,
+      },
+      donationCount: {
+        type: "number",
+        defaultValue: 0,
+        required: false,
+        returned: true,
+      },
+      lastDonationDate: {
+        type: "date",
+        required: false,
+        returned: true,
+      },
     },
   },
 });

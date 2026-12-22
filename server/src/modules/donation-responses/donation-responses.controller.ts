@@ -1,9 +1,11 @@
 import type { Request, Response } from "express";
 import { ZodError } from "zod";
 import { getAuthSession } from "../../middleware/require-auth.js";
+import { REST_DAYS } from "../../shared/constants.js";
 import {
   DONATION_REQUEST_STATUS,
   findDonationRequestById,
+  updateDonationRequestById,
   type DonationRequestRecord,
   type DonationRequestStatus,
 } from "../donation-requests/donation-requests.service.js";
@@ -26,6 +28,7 @@ type SessionUser = {
   name?: string | null;
   email?: string | null;
   role?: unknown;
+  lastDonationDate?: string | Date | null;
 };
 
 const OPEN_REQUEST_STATUSES = new Set<DonationRequestStatus>([
@@ -70,6 +73,26 @@ function canViewResponse(
   );
 }
 
+// Returns a message when the donor is still inside the rest period,
+// or null when they may respond. Same REST_DAYS rule as availability.
+function getRestBlockMessage(user: SessionUser): string | null {
+  if (!user.lastDonationDate) return null;
+
+  const lastDonation = new Date(user.lastDonationDate);
+  if (Number.isNaN(lastDonation.getTime())) return null;
+
+  const eligible = new Date(lastDonation);
+  eligible.setDate(eligible.getDate() + REST_DAYS);
+  if (Date.now() >= eligible.getTime()) return null;
+
+  const formatted = eligible.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `You are in a ${REST_DAYS}-day rest period after your last donation. You can respond to requests again on ${formatted}.`;
+}
+
 export async function createDonationResponseHandler(
   request: Request,
   response: Response,
@@ -79,6 +102,12 @@ export async function createDonationResponseHandler(
 
     if (!isDonor(user.role)) {
       return sendError(response, 403, "Only donors can respond to requests.");
+    }
+
+    // Resting donors cannot respond until their rest period ends.
+    const restMessage = getRestBlockMessage(user);
+    if (restMessage) {
+      return sendError(response, 403, restMessage);
     }
 
     const parsed = createDonationResponseSchema.parse(request.body);
@@ -348,6 +377,18 @@ export async function completeDonationResponseHandler(
     }
 
     await recordDonationCompletion(updated);
+
+    // A completed donation finishes the request it was made for.
+    const openForCompletion: DonationRequestStatus[] = [
+      DONATION_REQUEST_STATUS.pending,
+      DONATION_REQUEST_STATUS.approved,
+      DONATION_REQUEST_STATUS.inprogress,
+    ];
+    if (openForCompletion.includes(donationRequest.status)) {
+      await updateDonationRequestById(donationRequest._id.toString(), {
+        status: DONATION_REQUEST_STATUS.done,
+      });
+    }
 
     return response.status(200).json({
       response: toDonationResponseResponse(updated),

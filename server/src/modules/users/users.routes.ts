@@ -1,8 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
 import { auth } from "../../config/auth.js";
-import { requireAuth } from "../../middleware/require-auth.js";
+import {
+  getAuthSession,
+  requireAuth,
+} from "../../middleware/require-auth.js";
 import { readErrorMessage, toHeaders } from "../../shared/http.js";
+import { REST_DAYS } from "../../shared/constants.js";
 
 const router = Router();
 
@@ -13,8 +17,25 @@ const updateProfileSchema = z
     bloodGroup: z.string().optional(),
     district: z.string().optional(),
     upazila: z.string().optional(),
+    donorAvailability: z.enum(["available", "resting", "active"]).optional(),
   })
   .strict();
+
+// Next date the donor is allowed to choose "available" after a donation.
+function getNextEligibleDate(lastDonationDate: unknown): Date | null {
+  if (!lastDonationDate) return null;
+
+  const lastDonation = new Date(
+    typeof lastDonationDate === "string"
+      ? lastDonationDate
+      : (lastDonationDate as Date),
+  );
+  if (Number.isNaN(lastDonation.getTime())) return null;
+
+  const eligible = new Date(lastDonation);
+  eligible.setDate(eligible.getDate() + REST_DAYS);
+  return eligible;
+}
 
 const protectedFields = new Set([
   "id",
@@ -58,12 +79,32 @@ router.patch("/me", requireAuth, async (request, response) => {
       return sendError(
         response,
         400,
-        "Only name, image, bloodGroup, district, and upazila can be updated.",
+        "Only name, image, bloodGroup, district, upazila, and donorAvailability can be updated.",
       );
     }
 
     const update: z.infer<typeof updateProfileSchema> = { ...parsed.data };
     if (update.image === "") update.image = null;
+
+    // Rest rule: a donor cannot go "available" during the rest period.
+    if (update.donorAvailability === "available") {
+      const session = getAuthSession(response);
+      const user = session.user as { lastDonationDate?: unknown };
+      const eligibleDate = getNextEligibleDate(user.lastDonationDate);
+
+      if (eligibleDate && Date.now() < eligibleDate.getTime()) {
+        const formatted = eligibleDate.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+        return sendError(
+          response,
+          400,
+          `You are still resting after your last donation. You can be available again on ${formatted}.`,
+        );
+      }
+    }
 
     if (Object.keys(update).length === 0) {
       return sendError(response, 400, "No profile fields were provided.");

@@ -4,6 +4,11 @@ import { auth } from "@/lib/auth";
 import { normalizeDashboardRole } from "@/lib/dashboard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
+// Auth gating reads the session from request headers on every render,
+// so this layout cannot ship a static shell — allow it to block instead
+// of failing instant-navigation validation (see blocking-prerender-dynamic).
+export const instant = false;
+
 export default async function DashboardLayout({
   children,
 }: {
