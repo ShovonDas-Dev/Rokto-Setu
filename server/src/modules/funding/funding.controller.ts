@@ -41,6 +41,23 @@ function getValidationMessage(error: ZodError): string {
   return error.issues[0]?.message ?? "Invalid request data.";
 }
 
+function safeErrorSummary(error: unknown): string {
+  if (!(error instanceof Error)) return "UnknownError";
+
+  let message = error.message.replace(/\s+/g, " ").trim().slice(0, 200);
+  for (const key of [
+    "SSLCZ_STORE_ID",
+    "SSLCZ_STORE_PASSWORD",
+    "BETTER_AUTH_SECRET",
+    "MONGODB_URI",
+  ]) {
+    const secret = process.env[key]?.trim();
+    if (secret) message = message.split(secret).join("[redacted]");
+  }
+
+  return `${error.name}: ${message}`;
+}
+
 async function getSessionUser(response: Response): Promise<SessionUser> {
   // Loaded on demand so public callback handlers do not initialize Better Auth.
   const { getAuthSession } = await import("../../middleware/require-auth.js");
@@ -119,6 +136,9 @@ export async function initiateFundingHandler(
       return sendError(response, 400, getValidationMessage(error));
     }
 
+    console.warn("[funding] Could not initiate funding", {
+      error: safeErrorSummary(error),
+    });
     return sendError(response, 500, "Could not initiate funding.");
   }
 }
@@ -143,8 +163,14 @@ export async function handleFundingSuccess(
       );
     }
 
+    console.warn("[funding] Success callback verification did not pass", {
+      tranIdSuffix: callback.tran_id.slice(-12),
+    });
     return redirectToFunding(response, "invalid", callback.tran_id);
-  } catch {
+  } catch (error) {
+    console.warn("[funding] Success callback failed", {
+      error: safeErrorSummary(error),
+    });
     return redirectToFunding(response, "invalid");
   }
 }
