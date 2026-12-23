@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { dashboardHomeForRole, normalizeDashboardRole } from "@/lib/dashboard";
+import VolunteerDashboardPage from "./volunteer/page";
 
 export default async function DashboardIndexPage() {
   const session = await auth.api.getSession({
@@ -13,5 +14,10 @@ export default async function DashboardIndexPage() {
   }
 
   const role = normalizeDashboardRole((session.user as { role?: unknown }).role);
+
+  if (role === "volunteer") {
+    return <VolunteerDashboardPage />;
+  }
+
   redirect(dashboardHomeForRole(role));
 }
