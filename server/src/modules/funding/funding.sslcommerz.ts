@@ -3,7 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 export const FUNDING_CURRENCY = "BDT";
 
 const SANDBOX_BASE_URL = "https://sandbox.sslcommerz.com";
-const LIVE_BASE_URL = "https://sslcommerz.com";
+const LIVE_BASE_URL = "https://securepay.sslcommerz.com";
 const SIGNATURE_LENGTH = 12;
 
 // Development-only signing key. Mock tokens are never accepted by real
@@ -77,6 +77,59 @@ function env(name: string): string {
 
 function isTrue(value: string): boolean {
   return value.toLowerCase() === "true";
+}
+
+function isAcceptedVerificationStatus(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const status = value.trim().toUpperCase();
+  return status === "VALID" || status === "VALIDATED";
+}
+
+function redactKnownSecrets(value: string): string {
+  return ["SSLCZ_STORE_ID", "SSLCZ_STORE_PASSWORD", "BETTER_AUTH_SECRET", "MONGODB_URI"]
+    .map(env)
+    .filter((secret) => secret.length > 0)
+    .reduce((text, secret) => text.split(secret).join("[redacted]"), value);
+}
+
+function safeLogValue(
+  value: unknown,
+  maxLength = 160,
+): string | number | boolean | undefined {
+  if (typeof value === "number" || typeof value === "boolean") return value;
+  if (typeof value !== "string") return undefined;
+
+  const compact = redactKnownSecrets(value.replace(/\s+/g, " ").trim());
+  if (!compact) return undefined;
+  return compact.length > maxLength ? `${compact.slice(0, maxLength)}...` : compact;
+}
+
+/** Logs only safe scalar fields from gateway responses, never full payloads. */
+function logGatewayDiagnostic(
+  step: string,
+  payload: Record<string, unknown> = {},
+  extra: Record<string, unknown> = {},
+) {
+  const details: Record<string, string | number | boolean> = {};
+
+  for (const key of [
+    "status",
+    "APIConnect",
+    "no_of_trans_found",
+    "reason",
+    "error",
+    "failedreason",
+  ]) {
+    const value = safeLogValue(payload[key]);
+    if (value !== undefined) details[key] = value;
+  }
+
+  for (const [key, rawValue] of Object.entries(extra)) {
+    const value = safeLogValue(rawValue);
+    if (value !== undefined) details[key] = value;
+  }
+
+  console.warn(`[funding] SSLCommerz ${step}`, details);
 }
 
 /** Mock mode is hard-disabled in production. */
@@ -232,8 +285,23 @@ async function postForm(
     method: "POST",
   });
 
-  if (!response.ok) throw new Error("SSLCommerz request failed.");
-  return (await response.json()) as Record<string, unknown>;
+  if (!response.ok) {
+    console.warn("[funding] SSLCommerz HTTP request failed", {
+      status: response.status,
+      path: new URL(url).pathname,
+    });
+    throw new Error("SSLCommerz request failed.");
+  }
+
+  try {
+    return (await response.json()) as Record<string, unknown>;
+  } catch {
+    console.warn("[funding] SSLCommerz returned a non-JSON response", {
+      status: response.status,
+      path: new URL(url).pathname,
+    });
+    throw new Error("SSLCommerz returned an invalid response.");
+  }
 }
 
 function unverified(tranId: string): SslcommerzVerificationResult {
@@ -310,7 +378,12 @@ export const sslcommerzGateway: SslcommerzGateway = {
     if (isMockModeEnabled()) return unverified(input.tranId);
 
     const token = parseTransactionId(input.tranId, "real");
-    if (!token) return unverified(input.tranId);
+    if (!token) {
+      logGatewayDiagnostic("verification rejected", {}, {
+        reason: "invalid_transaction_token",
+      });
+      return unverified(input.tranId);
+    }
 
     const config = getSslcommerzConfig();
 
@@ -324,7 +397,10 @@ export const sslcommerzGateway: SslcommerzGateway = {
       }),
     );
 
-    if (String(validation.status).toUpperCase() !== "VALID") {
+    if (!isAcceptedVerificationStatus(validation.status)) {
+      logGatewayDiagnostic("validation rejected", validation, {
+        step: "validationserverAPI",
+      });
       return unverified(input.tranId);
     }
 
@@ -338,7 +414,43 @@ export const sslcommerzGateway: SslcommerzGateway = {
       }),
     );
 
-    if (String(transaction.status).toUpperCase() !== "VALID") {
+    const elements = Array.isArray(transaction.element)
+      ? transaction.element
+      : [];
+    const transactionElement = elements.find((element) => {
+      if (!element || typeof element !== "object" || Array.isArray(element)) {
+        return false;
+      }
+      const record = element as Record<string, unknown>;
+      return (
+        typeof record.tran_id === "string" &&
+        record.tran_id.trim() === input.tranId
+      );
+    }) as Record<string, unknown> | undefined;
+
+    // The transaction query API returns no top-level status on success; the
+    // confirmed transaction status lives inside the matching `element` entry.
+    const confirmedStatus =
+      elements.length > 0
+        ? transactionElement?.status
+        : transaction.status;
+
+    if (!isAcceptedVerificationStatus(confirmedStatus)) {
+      const elementStatuses = elements
+        .map((element) => {
+          if (!element || typeof element !== "object" || Array.isArray(element)) {
+            return "";
+          }
+          const record = element as Record<string, unknown>;
+          return typeof record.status === "string" ? record.status : "";
+        })
+        .filter(Boolean)
+        .join(",");
+      logGatewayDiagnostic("transaction query rejected", transaction, {
+        step: "merchantTransIDvalidationAPI",
+        matchingElementFound: transactionElement !== undefined,
+        elementStatuses,
+      });
       return unverified(input.tranId);
     }
 
@@ -346,7 +458,9 @@ export const sslcommerzGateway: SslcommerzGateway = {
       typeof validation.tran_id === "string" ? validation.tran_id.trim() : "";
     const amount = Number(validation.amount);
     const currency =
-      typeof validation.currency === "string" ? validation.currency.trim() : "";
+      typeof validation.currency === "string"
+        ? validation.currency.trim().toUpperCase()
+        : "";
     const contributorEmail =
       typeof validation.cus_email === "string"
         ? validation.cus_email.trim()
@@ -359,6 +473,18 @@ export const sslcommerzGateway: SslcommerzGateway = {
       currency !== config.currency ||
       token.amount !== amount
     ) {
+      logGatewayDiagnostic("field verification rejected", {}, {
+        step: "validationserverAPI",
+        reason:
+          providerTransactionId !== input.tranId
+            ? "tran_id_mismatch"
+            : currency !== config.currency
+              ? "currency_mismatch"
+              : "amount_mismatch",
+        providerAmount: Number.isFinite(amount) ? amount : "invalid",
+        expectedAmount: token.amount,
+        currency: currency || "missing",
+      });
       return unverified(input.tranId);
     }
 
