@@ -229,6 +229,194 @@ test("duplicate verified callbacks return the existing record", async () => {
   assert.equal(result._id.toString(), existing._id.toString());
 });
 
+test("verification accepts VALIDATED status and element-only transaction query response", async () => {
+  setEnv({
+    NODE_ENV: "production",
+    SSLCZ_STORE_ID: "test-store-id",
+    SSLCZ_STORE_PASSWORD: "test-store-password",
+    SSLCZ_IS_LIVE: "false",
+    SSLCZ_MOCK_MODE: "false",
+    SSLCZ_CALLBACK_BASE_URL: "https://api.example.test",
+    SSLCZ_CLIENT_URL: "https://app.example.test",
+  });
+
+  const originalFetch = globalThis.fetch;
+  const requestedUrls: string[] = [];
+  let providerTransactionId = "";
+
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    requestedUrls.push(url);
+
+    if (url.includes("/gwprocess/v4/api.php")) {
+      const params = new URLSearchParams(String(init?.body ?? ""));
+      providerTransactionId = params.get("tran_id") ?? "";
+      return new Response(
+        JSON.stringify({
+          status: "SUCCESS",
+          GatewayPageURL: "https://sandbox.sslcommerz.com/pay",
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url.includes("/validator/api/validationserverAPI.php")) {
+      return new Response(
+        JSON.stringify({
+          status: "VALIDATED",
+          tran_id: providerTransactionId,
+          amount: "1000.00",
+          currency: "BDT",
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url.includes("/validator/api/merchantTransIDvalidationAPI.php")) {
+      return new Response(
+        JSON.stringify({
+          APIConnect: "DONE",
+          no_of_trans_found: 1,
+          element: [
+            {
+              tran_id: providerTransactionId,
+              status: "VALIDATED",
+              amount: "1000.00",
+              currency: "BDT",
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+
+    throw new Error("Unexpected SSLCommerz URL");
+  }) as typeof fetch;
+
+  try {
+    const checkout = await adapter.sslcommerzGateway.createCheckout(CHECKOUT_INPUT);
+    const verification = await adapter.sslcommerzGateway.verifyPayment({
+      valId: "valid-test-val-id",
+      tranId: checkout.providerTransactionId,
+    });
+
+    assert.equal(verification.verified, true);
+    assert.equal(verification.mode, "sandbox");
+    assert.equal(verification.contributorUserId, USER_ID);
+    assert.equal(verification.providerTransactionId, checkout.providerTransactionId);
+    assert.equal(verification.amount, 1000);
+    assert.equal(verification.currency, "BDT");
+    assert.ok(requestedUrls.every((url) => url.startsWith("https://sandbox.sslcommerz.com/")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("verification rejects an invalid transaction element status", async () => {
+  setEnv({
+    NODE_ENV: "production",
+    SSLCZ_STORE_ID: "test-store-id",
+    SSLCZ_STORE_PASSWORD: "test-store-password",
+    SSLCZ_IS_LIVE: "false",
+    SSLCZ_MOCK_MODE: "false",
+    SSLCZ_CALLBACK_BASE_URL: "https://api.example.test",
+    SSLCZ_CLIENT_URL: "https://app.example.test",
+  });
+
+  const originalFetch = globalThis.fetch;
+  let providerTransactionId = "";
+
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+
+    if (url.includes("/gwprocess/v4/api.php")) {
+      const params = new URLSearchParams(String(init?.body ?? ""));
+      providerTransactionId = params.get("tran_id") ?? "";
+      return new Response(
+        JSON.stringify({
+          status: "SUCCESS",
+          GatewayPageURL: "https://sandbox.sslcommerz.com/pay",
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url.includes("/validator/api/validationserverAPI.php")) {
+      return new Response(
+        JSON.stringify({
+          status: "VALID",
+          tran_id: providerTransactionId,
+          amount: "1000.00",
+          currency: "BDT",
+        }),
+        { status: 200 },
+      );
+    }
+
+    if (url.includes("/validator/api/merchantTransIDvalidationAPI.php")) {
+      return new Response(
+        JSON.stringify({
+          APIConnect: "DONE",
+          no_of_trans_found: 1,
+          element: [{ tran_id: providerTransactionId, status: "INVALID" }],
+        }),
+        { status: 200 },
+      );
+    }
+
+    throw new Error("Unexpected SSLCommerz URL");
+  }) as typeof fetch;
+
+  try {
+    const checkout = await adapter.sslcommerzGateway.createCheckout(CHECKOUT_INPUT);
+    const verification = await adapter.sslcommerzGateway.verifyPayment({
+      valId: "invalid-test-val-id",
+      tranId: checkout.providerTransactionId,
+    });
+
+    assert.equal(verification.verified, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("live mode uses securepay SSLCommerz endpoints", async () => {
+  setEnv({
+    NODE_ENV: "production",
+    SSLCZ_STORE_ID: "test-store-id",
+    SSLCZ_STORE_PASSWORD: "test-store-password",
+    SSLCZ_IS_LIVE: "true",
+    SSLCZ_MOCK_MODE: "false",
+    SSLCZ_CALLBACK_BASE_URL: "https://api.example.test",
+    SSLCZ_CLIENT_URL: "https://app.example.test",
+  });
+
+  const originalFetch = globalThis.fetch;
+  const requestedUrls: string[] = [];
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    requestedUrls.push(url);
+    return new Response(
+      JSON.stringify({
+        status: "SUCCESS",
+        GatewayPageURL: "https://securepay.sslcommerz.com/pay",
+      }),
+      { status: 200 },
+    );
+  }) as typeof fetch;
+
+  try {
+    const checkout = await adapter.sslcommerzGateway.createCheckout(CHECKOUT_INPUT);
+    assert.equal(checkout.mode, "live");
+    assert.deepEqual(requestedUrls, [
+      "https://securepay.sslcommerz.com/gwprocess/v4/api.php",
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("mock callbacks simulate outcomes and never write; fail/cancel are write-free", async () => {
   setEnv({
     NODE_ENV: "development",
