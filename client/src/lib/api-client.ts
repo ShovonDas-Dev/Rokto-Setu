@@ -17,6 +17,36 @@ export class ApiRequestError extends Error {
 }
 
 export function getApiUrl(path: string): URL {
+  // In the browser, always build same-origin URLs so the Next.js rewrite
+  // proxy forwards the request to the backend and the session cookie is
+  // sent with it (the cookie is scoped to this origin, not the API host).
+  if (typeof window !== "undefined") {
+    let sameOriginUrl: URL;
+
+    try {
+      sameOriginUrl = new URL(
+        path.replace(/^\/+/, ""),
+        `${window.location.origin}/`,
+      );
+    } catch (cause) {
+      throw new ApiRequestError(
+        "The API request path is invalid.",
+        "configuration",
+        undefined,
+        { cause },
+      );
+    }
+
+    if (sameOriginUrl.origin !== window.location.origin) {
+      throw new ApiRequestError(
+        "API request paths must use the configured API origin.",
+        "configuration",
+      );
+    }
+
+    return sameOriginUrl;
+  }
+
   const configuredBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
 
   if (!configuredBaseUrl) {
